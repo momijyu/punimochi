@@ -1,0 +1,14 @@
+.DS_Store
+
+# Local environment and Cloudflare settings
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+
+# Dependencies and build output
+node_modules/
+dist/

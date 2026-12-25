@@ -39,24 +39,18 @@ test('initial layout and deformation', async ({ page }, info) => {
   await expect.poll(async () => (await canvasState(page)).image === initial.image).toBe(true)
 })
 
-test('materials, pointer capture, keyboard, help and reset', async ({page}) => {
+test('only reset and record appear below the stage, keyboard and pointer controls still work', async ({page}) => {
   const initial = await canvasState(page)
+  await expect(page.locator('.actions button:visible')).toHaveText(['リセット', '録画する'])
   await page.locator('#help').click()
   await expect(page.locator('#guide')).toBeVisible()
   await page.locator('#guide .wide').click()
-  for (const mode of ['jelly', 'stretch', 'mochi']) {
-    const material = page.locator('[data-mode=' + mode + ']')
-    await material.click()
-    await expect(material).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('[aria-pressed=true]')).toHaveCount(1)
-    await page.locator('canvas').focus()
-    await page.keyboard.down('ArrowUp')
-    await page.waitForTimeout(150)
-    expect((await canvasState(page)).image).not.toBe(initial.image)
-    await page.keyboard.up('ArrowUp')
-    await page.locator('#reset').click()
-    expect((await canvasState(page)).image).toBe(initial.image)
-  }
+  await page.locator('canvas').focus()
+  await page.keyboard.down('ArrowUp')
+  await expect.poll(async () => (await canvasState(page)).image !== initial.image).toBe(true)
+  await page.keyboard.up('ArrowUp')
+  await page.locator('#reset').click()
+  expect((await canvasState(page)).image).toBe(initial.image)
   const bounds = (await page.locator('#stage').boundingBox())!
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
   await page.mouse.down()

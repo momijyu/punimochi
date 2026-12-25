@@ -1,5 +1,5 @@
 import { loadPicture, type Picture } from './image'
-import { Motion, type Mode, type Point } from './motion'
+import { Motion, type Point } from './motion'
 import { Renderer } from './renderer'
 import { Recording, duration } from './recording'
 import { preview } from './preview'
@@ -28,7 +28,7 @@ function notify(message: string) {
 
 function layout() {
   if (!picture) return
-  const size = Math.min(stage.clientWidth * 1.12, stage.clientHeight * 1.18)
+  const size = Math.min(stage.clientWidth * 1.2, stage.clientHeight * 1.18)
   scene.style.setProperty('--size', size + 'px')
   scene.style.setProperty('--image-h', picture.height * 100 + '%')
   scene.style.setProperty('--image-w', picture.width * 100 + '%')
@@ -147,20 +147,6 @@ canvas.addEventListener('keydown', e => {
 })
 canvas.addEventListener('keyup', e => { if (pressedKey === e.code) release() })
 canvas.addEventListener('blur', () => { if (pressedKey) release() })
-
-const modes = document.querySelectorAll<HTMLButtonElement>('[data-mode]')
-for (const button of modes) {
-  button.addEventListener('click', () => {
-    for (const other of modes) other.setAttribute('aria-pressed', String(other === button))
-    motion.mode = button.dataset.mode as Mode
-    if (!picture || motion.count) return
-    // A short, distinct bounce previews the selected material.
-    press({ x: .5, y: .45 })
-    if (motion.mode === 'stretch') motion.move({ x: .72, y: .34 })
-    motion.step(.05)
-    motion.release()
-  })
-}
 
 $('reset').onclick = () => { reset(); notify('元の形に戻しました') }
 $('help').onclick = () => guide.showModal()

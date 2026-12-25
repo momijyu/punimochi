@@ -8,19 +8,13 @@ for (let y = 0; y <= cells; y++) {
   }
 }
 
-const presets = {
-  mochi:   { radius: .23, reach: .26, dent: .64, frequency: 16, drag: 14, coupling: 1700 },
-  jelly:   { radius: .19, reach: .22, dent: .54, frequency: 27, drag: 6,  coupling: 2400 },
-  stretch: { radius: .20, reach: .41, dent: .38, frequency: 21, drag: 9,  coupling: 1200 },
-}
-export type Mode = keyof typeof presets
+const mochi = { radius: .23, reach: .26, dent: .64, frequency: 16, drag: 14, coupling: 1700 }
 export type Point = { x: number; y: number }
 type Grip = { anchor: Point; point: Point }
 
 // Each point on the display mesh tracks a coordinate in the image. Moving
 // those coordinates in reverse keeps the rendered surface free of holes.
 export class Motion {
-  mode: Mode = 'mochi'
   readonly uv = rest.slice()
   private readonly goal = rest.slice()
   private readonly velocity = new Float32Array(rest.length)
@@ -68,7 +62,7 @@ export class Motion {
 
   private updateGoal() {
     this.dirty = false
-    const { radius, reach, dent } = presets[this.mode]
+    const { radius, reach, dent } = mochi
     const pulls = Array.from(this.grips.values(), ({ anchor, point }) => {
       const dx = point.x - anchor.x, dy = point.y - anchor.y
       const length = Math.hypot(dx, dy)
@@ -124,7 +118,7 @@ export class Motion {
   step(seconds: number) {
     if (!this.active) return
     if (this.dirty) this.updateGoal()
-    const { frequency, drag, coupling } = presets[this.mode]
+    const { frequency, drag, coupling } = mochi
     const stiffness = this.count ? 1500 : frequency ** 2
     const damping = this.count ? 56 : drag
     // Subdivide slow frames to keep spring integration stable.

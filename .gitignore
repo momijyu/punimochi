@@ -12,3 +12,5 @@
 # Dependencies and build output
 node_modules/
 dist/
+test-results/
+playwright-report/

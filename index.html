@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ed">
+  <meta name="description" content="画像を押して、引っぱって、ぷるん。透過PNG・WebPをもちもちにして遊ぼう。動画やGIFも作れるよ。">
+  <title>punimochi｜画像をもちもちにしよう</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="/nekomochi.svg">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="pic" viewBox="0 0 24 24"><path d="M13 3H6q-3 0-3 3v12q0 3 3 3h12q3 0 3-3v-7M19 2v6m-3-3h6"/><path d="m3 17 4-4q1-1 2 0l4 4 3-3q1-1 2 0l3 3"/><circle cx="9" cy="8.5" r="1.2"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 9A9 9 0 1 1 4 16"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M16 10l5-3q1-.6 1 1v8q0 1.6-1 1l-5-3Z"/><rect x="2" y="5" width="14" height="14" rx="3.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11.5" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 11H5q-2 0-2 2v6q0 2 2 2h14q2 0 2-2v-6q0-2-2-2h-2"/></symbol>
+    <symbol id="hand" viewBox="0 0 32 32"><path d="M11 19V8a2.5 2.5 0 0 1 5 0v7q1-4 4.4-1.2q2.7-1.7 4.3 1.5q4.3-1 4.3 4.3C29 27 26 30 19 30q-5 0-9-4.5l-5-6c-1.7-3.5 1.8-5.1 4-2.7Z" fill="#ffb4cf"/><path d="M4 7 1.5 6m6-3L6 1m13 2 2-2m1 6 3-1"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <h1><img src="/icon.svg" alt="">punimochi</h1>
+      <div class="tools">
+        <button id="help" aria-label="あそびかた" title="あそびかた" aria-haspopup="dialog">?</button>
+        <button id="change" aria-haspopup="dialog"><svg><use href="#pic"/></svg>画像を変更</button>
+      </div>
+    </header>
+    <section id="stage" aria-label="画像で遊ぶ">
+      <div class="sky" aria-hidden="true">
+        <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i>
+        <i class="twinkle t1"></i><i class="twinkle t2"></i><i class="twinkle t3"></i><i class="twinkle t4"></i><i class="twinkle t5"></i>
+      </div>
+      <div id="scene">
+        <div id="shadow"></div>
+        <canvas id="toy" aria-label="ねこもち。指で押すか引っぱって遊べます。キーボードではスペースキーと矢印キーで操作できます。" tabindex="0"></canvas>
+        <div id="hint"><svg><use href="#hand"/></svg>さわってみて！</div>
+      </div>
+      <div id="timer" hidden><span class="dot"></span>録画中 <span id="count">5.0</span>秒</div>
+    </section>
+    <section class="controls" aria-label="操作">
+      <div class="modes" role="group" aria-label="質感">
+        <button data-mode="mochi" aria-pressed="true"><img src="/mochi.svg" alt="">もちもち</button>
+        <button data-mode="jelly" aria-pressed="false"><img src="/jelly.svg" alt="">ぷるぷる</button>
+        <button data-mode="stretch" aria-pressed="false"><img src="/stretch.svg" alt="">びよーん</button>
+      </div>
+      <div class="actions">
+        <button id="reset"><svg><use href="#again"/></svg>リセット</button>
+        <button id="record" class="primary"><svg><use href="#camera"/></svg>録画する</button>
+        <button id="cancel" hidden><svg><use href="#cross"/></svg>破棄</button>
+        <button id="stop" class="primary" hidden><span class="stop"></span>停止</button>
+      </div>
+    </section>
+    <footer><svg><use href="#lock"/></svg>画像はこの端末の中だけで処理されます</footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
+    <h2 id="guideTitle">あそびかた</h2>
+    <ol>
+      <li><b>押して、引っぱって、離そう</b><p>好きなところをつまんで動かしてみてね。質感を変えると、伸び方や揺れ方も変わるよ。</p></li>
+      <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
+      <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを確認して保存できるよ。</p></li>
+    </ol>
+    <button class="close primary wide">あそんでみる</button>
+  </dialog>
+  <dialog id="images" aria-labelledby="imagesTitle">
+    <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
+    <h2 id="imagesTitle">画像を変更</h2>
+    <p>背景が透明なPNG・WebPを1枚選んでね。<br>静止画のみ、10 MBまで。</p>
+    <input type="file" id="file" accept="image/png,image/webp" hidden>
+    <button id="choose" class="primary wide"><svg><use href="#pic"/></svg>端末から選ぶ</button>
+    <button id="sample" class="wide"><img src="/icon.svg" alt="">ねこもちに戻す</button>
+    <p id="uploadStatus" role="status" class="message"></p>
+  </dialog>
+  <dialog id="preview" aria-labelledby="previewTitle">
+    <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
+    <h2 id="previewTitle">プレビュー</h2>
+    <div id="player">
+      <video muted playsinline loop controls hidden></video>
+      <img alt="録画したGIFのプレビュー" hidden>
+      <p id="processing" role="status">準備中…</p>
+    </div>
+    <div class="formats" role="group" aria-label="保存形式">
+      <button id="movie">動画</button>
+      <button id="gif">GIF</button>
+    </div>
+    <div class="exports">
+      <button id="download" class="primary"><svg><use href="#save"/></svg>保存する</button>
+      <button id="share"><svg><use href="#icon-share"/></svg>共有</button>
+    </div>
+    <p id="exportStatus" role="status" class="message"></p>
+    <button id="copy">X用の投稿文をコピー</button>
+    <textarea id="post" aria-label="投稿文" readonly hidden></textarea>
+    <p class="fine">共有する前に、画像の利用条件を確認してね。</p>
+  </dialog>
+  <div id="notice" role="status"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

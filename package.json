@@ -1,0 +1,25 @@
+{
+  "name": "punimochi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check:cloudflare": "npm run build && wrangler deploy --dry-run",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.2.0",
+    "@fontsource/m-plus-rounded-1c": "^5.2.0",
+    "gifenc": "1.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "wrangler": "^4.175.0"
+  }
+}

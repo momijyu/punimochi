@@ -11,6 +11,10 @@ const scene = $('scene')
 const hint = $('hint')
 const images = $<HTMLDialogElement>('images')
 const guide = $<HTMLDialogElement>('guide')
+const settings = $<HTMLButtonElement>('settings')
+const tuning = $('tuning')
+const wobble = $<HTMLInputElement>('wobble')
+const wobbleKey = 'punimochi.wobble'
 const file = $<HTMLInputElement>('file')
 const motion = new Motion()
 const renderer = new Renderer(canvas, motion.uv)
@@ -148,6 +152,59 @@ canvas.addEventListener('keydown', e => {
 canvas.addEventListener('keyup', e => { if (pressedKey === e.code) release() })
 canvas.addEventListener('blur', () => { if (pressedKey) release() })
 
+function showSettings(open: boolean) {
+  tuning.hidden = !open
+  settings.setAttribute('aria-expanded', String(open))
+  settings.title = settings.ariaLabel = open ? '設定を閉じる' : 'ぷるぷる設定'
+}
+
+settings.onclick = () => showSettings(tuning.hidden)
+function dismissSettings(event: Event) {
+  const target = event.target
+  if (tuning.hidden || !(target instanceof Node) || settings.contains(target) || tuning.contains(target)) return
+  // In landscape the menu moves the action buttons. Finish the click before
+  // changing their positions so pointerup lands on the original button.
+  if (event.type !== 'click' && target instanceof Element && target.closest('.actions')) return
+  showSettings(false)
+}
+document.addEventListener('pointerdown', dismissSettings, true)
+document.addEventListener('focusin', dismissSettings)
+document.addEventListener('click', dismissSettings, true)
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || tuning.hidden) return
+  showSettings(false)
+  settings.focus()
+})
+
+function applyWobble() {
+  motion.wobble = wobble.valueAsNumber
+  $('amount').textContent = wobble.value
+  wobble.style.setProperty('--level', wobble.value + '%')
+}
+try {
+  const saved = localStorage.getItem(wobbleKey)
+  if (saved !== null && /^([0-9]{1,2}|100)$/.test(saved)) wobble.value = saved
+} catch { /* Storage may be disabled. Keep the session setting in memory. */ }
+applyWobble()
+
+function confirmWobble() {
+  applyWobble()
+  try { localStorage.setItem(wobbleKey, wobble.value) } catch { /* Session only. */ }
+  if (!picture || motion.count || recording || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // Replay the same short pull for each setting so the rebound is easy to compare.
+  motion.reset()
+  press({ x: .5, y: .5 })
+  motion.move({ x: .5, y: .34 })
+  motion.step(.05)
+  motion.release()
+}
+wobble.oninput = applyWobble
+wobble.onchange = confirmWobble
+$('restore').onclick = () => {
+  wobble.value = wobble.defaultValue
+  confirmWobble()
+}
+
 $('reset').onclick = () => { reset(); notify('元の形に戻しました') }
 $('help').onclick = () => guide.showModal()
 $('change').onclick = () => {
@@ -194,8 +251,11 @@ void changeImage()
 function recordingUI(on: boolean) {
   for (const id of ['reset', 'record']) $(id).hidden = on
   for (const id of ['timer', 'stop', 'cancel']) $(id).hidden = !on
-  for (const id of ['change', 'help']) $<HTMLButtonElement>(id).disabled = on
-  if (on) hint.classList.add('dismiss')
+  for (const id of ['change', 'help', 'settings']) $<HTMLButtonElement>(id).disabled = on
+  if (on) {
+    showSettings(false)
+    hint.classList.add('dismiss')
+  }
 }
 
 function finish(discard = false) {

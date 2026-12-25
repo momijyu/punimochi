@@ -15,6 +15,7 @@ type Grip = { anchor: Point; point: Point }
 // Each point on the display mesh tracks a coordinate in the image. Moving
 // those coordinates in reverse keeps the rendered surface free of holes.
 export class Motion {
+  wobble = 50
   readonly uv = rest.slice()
   private readonly goal = rest.slice()
   private readonly velocity = new Float32Array(rest.length)
@@ -118,9 +119,13 @@ export class Motion {
   step(seconds: number) {
     if (!this.active) return
     if (this.dirty) this.updateGoal()
-    const { frequency, drag, coupling } = mochi
+    // Leave the drag response unchanged. At 50 the release matches the
+    // original spring, at zero it is critically damped.
+    const offset = (this.wobble - 50) / 50
+    const frequency = mochi.frequency + 8 * Math.max(0, offset)
+    const damping = this.count ? 56 : mochi.drag - offset * (offset < 0 ? 18 : 8.5)
     const stiffness = this.count ? 1500 : frequency ** 2
-    const damping = this.count ? 56 : drag
+    const { coupling } = mochi
     // Subdivide slow frames to keep spring integration stable.
     const steps = Math.max(1, Math.ceil(seconds * 120))
     const dt = seconds / steps

@@ -21,6 +21,7 @@ async function play(page: Page) {
   await expect(page.locator('#scene')).toHaveAttribute('style', /--size/)
   await page.locator('#record').click()
   await expect(page.locator('#timer')).toBeVisible()
+  await expect(page.locator('#settings')).toBeDisabled()
   const box = (await page.locator('#stage').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
@@ -50,6 +51,7 @@ test('preview, save movie and animated GIF, and close', async ({ page }, info) =
   await page.locator('#preview .close').click()
   await expect(page.locator('#preview')).toBeHidden()
   await expect(page.locator('#change')).toBeEnabled()
+  await expect(page.locator('#settings')).toBeEnabled()
 })
 
 test('without MediaRecorder, discard and auto-stop after five seconds', async ({page}, info) => {

@@ -14,6 +14,7 @@
   <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="pic" viewBox="0 0 24 24"><path d="M13 3H6q-3 0-3 3v12q0 3 3 3h12q3 0 3-3v-7M19 2v6m-3-3h6"/><path d="m3 17 4-4q1-1 2 0l4 4 3-3q1-1 2 0l3 3"/><circle cx="9" cy="8.5" r="1.2"/></symbol>
     <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 9A9 9 0 1 1 4 16"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
     <symbol id="camera" viewBox="0 0 24 24"><path d="M16 10l5-3q1-.6 1 1v8q0 1.6-1 1l-5-3Z"/><rect x="2" y="5" width="14" height="14" rx="3.5"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11.5" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></symbol>
@@ -26,6 +27,18 @@
       <h1><img src="/icon.svg" alt="">punimochi</h1>
       <div class="tools">
         <button id="help" aria-label="あそびかた" title="あそびかた" aria-haspopup="dialog">?</button>
+        <button id="settings" aria-label="ぷるぷる設定" title="ぷるぷる設定" aria-expanded="false" aria-controls="tuning">
+          <svg aria-hidden="true"><use href="#sliders"/><use href="#cross"/></svg>
+        </button>
+        <section id="tuning" aria-label="ぷるぷる設定" hidden>
+          <div class="tuning-head">
+            <label for="wobble">ぷるぷる度</label>
+            <output id="amount" for="wobble">50</output>
+            <button id="restore"><svg aria-hidden="true"><use href="#again"/></svg>初期値に戻す</button>
+          </div>
+          <input id="wobble" type="range" min="0" max="100" step="1" value="50">
+          <div class="levels" aria-hidden="true"><span>ひかえめ</span><span>つよめ</span></div>
+        </section>
         <button id="change" aria-haspopup="dialog"><svg><use href="#pic"/></svg>画像を変更</button>
       </div>
     </header>
@@ -55,6 +68,7 @@
     <h2 id="guideTitle">あそびかた</h2>
     <ol>
       <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
+      <li><b>ぷるぷる度を調整</b><p>「？」の隣の設定ボタンから、指を離したあとの揺れを変えられるよ。右に動かすほど、長くぷるぷる！</p></li>
       <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
       <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを確認して保存できるよ。</p></li>
     </ol>

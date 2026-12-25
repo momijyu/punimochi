@@ -15,6 +15,7 @@ const presets = {
 }
 export type Mode = keyof typeof presets
 export type Point = { x: number; y: number }
+type Grip = { anchor: Point; point: Point }
 
 // Each point on the display mesh tracks a coordinate in the image. Moving
 // those coordinates in reverse keeps the rendered surface free of holes.
@@ -23,12 +24,17 @@ export class Motion {
   readonly uv = rest.slice()
   private readonly goal = rest.slice()
   private readonly velocity = new Float32Array(rest.length)
-  private grabbed = false
-  private anchor: Point = { x: .5, y: .5 }
+  private readonly grips = new Map<number, Grip>()
+  private dirty = false
   active = false
 
+  get count() { return this.grips.size }
+  get ids() { return this.grips.keys() }
+  holds(id: number) { return this.grips.has(id) }
+
   reset() {
-    this.grabbed = this.active = false
+    this.grips.clear()
+    this.dirty = this.active = false
     this.uv.set(rest)
     this.goal.set(rest)
     this.velocity.fill(0)
@@ -41,41 +47,65 @@ export class Motion {
     return { x: this.uv[i], y: this.uv[i + 1] }
   }
 
-  press(point: Point) {
-    this.anchor = this.source(point)
-    this.grabbed = this.active = true
-    this.move(point)
+  press(point: Point, id = -1) {
+    if (this.count >= 2 || this.holds(id)) return
+    this.grips.set(id, { anchor: this.source(point), point })
+    this.active = true
+    this.updateGoal()
     // Give even a tap between two frames a visible impulse.
     for (let i = 0; i < rest.length; i++) {
       this.velocity[i] += (this.goal[i] - this.uv[i]) * 11
     }
   }
 
-  move(point: Point) {
-    if (!this.grabbed) return
+  move(point: Point, id = -1) {
+    const grip = this.grips.get(id)
+    if (!grip) return
+    grip.point = point
+    // Both fingers can send several moves in one display frame.
+    this.dirty = true
+  }
+
+  private updateGoal() {
+    this.dirty = false
     const { radius, reach, dent } = presets[this.mode]
-    const { x: ax, y: ay } = this.anchor
-    const dx = point.x - ax, dy = point.y - ay
-    const length = Math.hypot(dx, dy)
-    const limit = length ? reach * Math.tanh(length / reach) / length : 1
-    const pullX = dx * limit, pullY = dy * limit
-    const pinch = dent / (1 + length * 9)
-    const r2 = radius ** 2
+    const pulls = Array.from(this.grips.values(), ({ anchor, point }) => {
+      const dx = point.x - anchor.x, dy = point.y - anchor.y
+      const length = Math.hypot(dx, dy)
+      const limit = length ? reach * Math.tanh(length / reach) / length : 1
+      return { ...anchor, dx: dx * limit, dy: dy * limit, pinch: dent / (1 + length * 9) }
+    })
+    const r2 = (radius * (pulls.length === 2 ? .8 : 1)) ** 2
+    const squeeze = pulls.reduce((sum, p) => sum + p.pinch, 0) / pulls.length
     for (let i = 0; i < rest.length; i += 2) {
       const x = rest[i], y = rest[i + 1]
       let u = x, v = y
-      // Compose small pulls along the drag path to avoid folding long stretches.
+      // Combine both pulls at the same coordinate before each small step.
+      // Normalizing overlapping regions avoids doubling a shared motion.
       for (let j = 4; j > 0; j--) {
-        const rx = u - ax - pullX * (j / 4)
-        const ry = v - ay - pullY * (j / 4)
-        const influence = .25 * Math.exp(-(rx * rx + ry * ry) / (2 * r2))
-        u -= influence * pullX
-        v -= influence * pullY
+        let dx = 0, dy = 0, total = 0
+        for (const p of pulls) {
+          const rx = u - p.x - p.dx * (j / 4)
+          const ry = v - p.y - p.dy * (j / 4)
+          const weight = Math.exp(-(rx * rx + ry * ry) / (2 * r2))
+          dx += weight * p.dx
+          dy += weight * p.dy
+          total += weight
+        }
+        const scale = .25 / Math.max(1, total)
+        u -= scale * dx
+        v -= scale * dy
       }
-      const rx = u - ax, ry = v - ay
-      const pressure = pinch * Math.exp(-(rx * rx + ry * ry) / r2)
-      u += pressure * rx * .65 - (x - .5) * pinch * .06
-      v += pressure * (ry - .057) + (y - .55) * pinch * .12
+      let pressX = 0, pressY = 0, total = 0
+      for (const p of pulls) {
+        const rx = u - p.x, ry = v - p.y
+        const weight = Math.exp(-(rx * rx + ry * ry) / r2)
+        pressX += weight * p.pinch * rx * .65
+        pressY += weight * p.pinch * (ry - .057)
+        total += weight
+      }
+      u += pressX / Math.max(1, total) - (x - .5) * squeeze * .06
+      v += pressY / Math.max(1, total) + (y - .55) * squeeze * .12
       // Keep the outer rows still, even when the pointer leaves the viewport.
       const edge = Math.max(0, Math.min(1, (Math.min(x, y, 1 - x, 1 - y) - .082) / .13))
       const fade = edge * edge * (3 - 2 * edge)
@@ -84,16 +114,19 @@ export class Motion {
     }
   }
 
-  release() {
-    this.grabbed = false
-    this.goal.set(rest)
+  release(id?: number) {
+    if (id === undefined) this.grips.clear()
+    else if (!this.grips.delete(id)) return
+    this.dirty = this.count > 0
+    if (!this.dirty) this.goal.set(rest)
   }
 
   step(seconds: number) {
     if (!this.active) return
+    if (this.dirty) this.updateGoal()
     const { frequency, drag, coupling } = presets[this.mode]
-    const stiffness = this.grabbed ? 1500 : frequency ** 2
-    const damping = this.grabbed ? 56 : drag
+    const stiffness = this.count ? 1500 : frequency ** 2
+    const damping = this.count ? 56 : drag
     // Subdivide slow frames to keep spring integration stable.
     const steps = Math.max(1, Math.ceil(seconds * 120))
     const dt = seconds / steps
@@ -112,6 +145,6 @@ export class Motion {
         energy = Math.max(energy, Math.abs(velocity[i]) + Math.abs(uv[i] - rest[i]) * 20)
       }
     }
-    if (!this.grabbed && energy < .003) this.reset()
+    if (!this.count && energy < .003) this.reset()
   }
 }

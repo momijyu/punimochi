@@ -15,7 +15,6 @@ const file = $<HTMLInputElement>('file')
 const motion = new Motion()
 const renderer = new Renderer(canvas, motion.uv)
 let picture: Picture
-let pointer: number | undefined
 let pressedKey = ''
 let recording: Recording | undefined
 let limitTimer = 0
@@ -38,10 +37,8 @@ function layout() {
 }
 
 function reset() {
-  pointer = undefined
-  pressedKey = ''
+  release()
   motion.reset()
-  stage.style.cursor = ''
   if (picture) renderer.paint(motion.uv)
 }
 
@@ -51,7 +48,7 @@ function replace(next: Picture) {
   reset()
   layout()
   hint.classList.remove('dismiss')
-  canvas.setAttribute('aria-label', (next.sample ? 'ねこもち' : '選んだ画像') + '。指で押すか引っぱって遊べます。キーボードではスペースキーと矢印キーで操作できます。')
+  canvas.setAttribute('aria-label', (next.sample ? 'ねこもち' : '選んだ画像') + '。指で押したり、2本指で伸ばしたりできます。キーボードではスペースキーと矢印キーで操作できます。')
 }
 
 let frame = 0
@@ -97,37 +94,40 @@ function hits(point: Point) {
   return false
 }
 
-function press(point: Point) {
+function press(point: Point, id?: number) {
   hint.classList.add('dismiss')
-  motion.press(point)
+  motion.press(point, id)
   animate()
 }
 
 function release() {
-  if (pointer !== undefined && stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer)
-  pointer = undefined
+  for (const id of motion.ids) {
+    if (id >= 0 && stage.hasPointerCapture(id)) stage.releasePointerCapture(id)
+  }
   pressedKey = ''
   motion.release()
   stage.style.cursor = ''
 }
 
 stage.addEventListener('pointerdown', e => {
-  if (pointer !== undefined || pressedKey || e.button !== 0) return
+  if (motion.count >= 2 || pressedKey || e.button !== 0) return
   const point = position(e)
   if (!hits(point)) return
   e.preventDefault()
   stage.setPointerCapture(e.pointerId)
-  pointer = e.pointerId
   stage.style.cursor = 'grabbing'
-  press(point)
+  press(point, e.pointerId)
 })
 stage.addEventListener('pointermove', e => {
   const point = position(e)
-  if (pointer === e.pointerId) motion.move(point)
-  else if (pointer === undefined) stage.style.cursor = hits(point) ? 'grab' : ''
+  if (motion.holds(e.pointerId)) motion.move(point, e.pointerId)
+  else if (!motion.count) stage.style.cursor = hits(point) ? 'grab' : ''
 })
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-  stage.addEventListener(event, e => { if (pointer === e.pointerId) release() })
+  stage.addEventListener(event, e => {
+    motion.release(e.pointerId)
+    if (!motion.count) stage.style.cursor = ''
+  })
 }
 stage.addEventListener('contextmenu', e => e.preventDefault())
 window.addEventListener('blur', release)
@@ -139,7 +139,7 @@ const keys: Record<string, [number, number]> = {
 canvas.addEventListener('keydown', e => {
   if (!(e.code in keys)) return
   e.preventDefault()
-  if (e.repeat || pressedKey || pointer !== undefined || !picture) return
+  if (e.repeat || motion.count || !picture) return
   pressedKey = e.code
   press({ x: .5, y: .5 })
   const [dx, dy] = keys[e.code]
@@ -153,7 +153,7 @@ for (const button of modes) {
   button.addEventListener('click', () => {
     for (const other of modes) other.setAttribute('aria-pressed', String(other === button))
     motion.mode = button.dataset.mode as Mode
-    if (!picture || pointer !== undefined || pressedKey) return
+    if (!picture || motion.count) return
     // A short, distinct bounce previews the selected material.
     press({ x: .5, y: .45 })
     if (motion.mode === 'stretch') motion.move({ x: .72, y: .34 })

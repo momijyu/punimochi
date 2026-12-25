@@ -36,7 +36,7 @@
       </div>
       <div id="scene">
         <div id="shadow"></div>
-        <canvas id="toy" aria-label="ねこもち。指で押すか引っぱって遊べます。キーボードではスペースキーと矢印キーで操作できます。" tabindex="0"></canvas>
+        <canvas id="toy" aria-label="ねこもち。指で押したり、2本指で伸ばしたりできます。" tabindex="0"></canvas>
         <div id="hint"><svg><use href="#hand"/></svg>さわってみて！</div>
       </div>
       <div id="timer" hidden><span class="dot"></span>録画中 <span id="count">5.0</span>秒</div>
@@ -61,7 +61,7 @@
     <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
     <h2 id="guideTitle">あそびかた</h2>
     <ol>
-      <li><b>押して、引っぱって、離そう</b><p>好きなところをつまんで動かしてみてね。質感を変えると、伸び方や揺れ方も変わるよ。</p></li>
+      <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
       <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
       <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを確認して保存できるよ。</p></li>
     </ol>
@@ -71,6 +71,7 @@
     <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
     <h2 id="imagesTitle">画像を変更</h2>
     <p>背景が透明なPNG・WebPを1枚選んでね。<br>静止画のみ、10 MBまで。</p>
+    <p class="fine">スマホでは「写真」や「ファイル」から探してね。<br>ダウンロードした画像は「ファイル」をチェック！</p>
     <input type="file" id="file" accept="image/png,image/webp" hidden>
     <button id="choose" class="primary wide"><svg><use href="#pic"/></svg>端末から選ぶ</button>
     <button id="sample" class="wide"><img src="/icon.svg" alt="">ねこもちに戻す</button>

@@ -66,11 +66,33 @@ export function backgroundSettings(onChange: (state: Background) => void) {
 }
 
 const star = new Image()
-const clouds = new Image()
 star.src = '/star.svg'
-clouds.src = '/clouds.svg'
-export const skyReady = Promise.allSettled([star.decode(), clouds.decode()])
+export const skyReady = Promise.allSettled([star.decode()])
 const twinkle = new Path2D('M0 -.55 L.13 -.15 .5 0 .13 .15 0 .55 -.13 .15 -.5 0 -.13 -.15 Z')
+// Original cloud silhouettes, in a 1100 × 225 view box.
+const farClouds = new Path2D('M0 10C62 7 100 41 114 83C183 63 218 88 235 130Q315 110 350 173Q406 153 457 206H669Q699 156 771 166Q782 111 860 126C887 63 953 60 983 76Q1006 17 1100 9V225H0Z')
+const nearClouds = new Path2D('M0 68Q59 57 94 123C124 101 212 111 221 172Q294 142 331 194Q412 177 430 236H0ZM1100 53Q1022 60 993 116Q919 98 887 158Q816 143 783 191Q705 174 674 236H1100Z')
+
+function cloudColors(color: string) {
+  if (color === lavender) return ['#eee6ff', '#fffaff']
+
+  const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+  function mix(light: number[], amount: number) {
+    const channels = rgb.map((value, i) => Math.round(value + (light[i] - value) * amount))
+    return `rgb(${channels.join(',')})`
+  }
+
+  // White highlights disappear against very pale skies. Use cool shadows there.
+  if (Math.min(...rgb) > 224) {
+    const shade = [180, 186, 213]
+    return [mix(shade, .4), mix(shade, .14)]
+  }
+  // Keep a cool tint only on near-black skies so custom hues stay true.
+  const daylight = Math.max(...rgb) / 255
+  const night = Math.max(0, 1 - daylight * 4)
+  const light = [255 - 45 * night, 255 - 50 * night, 255]
+  return [mix(light, .25 + .2 * daylight), mix(light, .4 + .46 * daylight)]
+}
 
 // Paint the static sky once per change. The stage and square exports use
 // the same artwork, with extra room at the sides on wide screens.
@@ -87,11 +109,18 @@ export function paintBackground(ctx: CanvasRenderingContext2D, { color, decorate
   ctx.fillRect(0, 0, w, h)
 
   const wide = w / h > 1.5
-  if (clouds.naturalWidth) {
-    const height = h * (wide ? .35 : .25)
-    const width = w * (wide ? 1 : 1.25)
-    ctx.drawImage(clouds, (w - width) / 2, h - height, width, height)
-  }
+  const height = h * (wide ? .35 : .25)
+  const width = w * (wide ? 1 : 1.25)
+  const [far, near] = cloudColors(color)
+  ctx.save()
+  ctx.translate((w - width) / 2, h - height)
+  ctx.scale(width / 1100, height / 225)
+  ctx.fillStyle = far
+  ctx.fill(farClouds)
+  ctx.fillStyle = near
+  ctx.fill(nearClouds)
+  ctx.restore()
+
   const unit = Math.min(w, h)
   function sparkle(x: number, y: number, size: number, angle = 0) {
     ctx.save()

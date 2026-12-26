@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Sample the sky and the center of the left star in square exports.
+// Sample the sky, left star (in square exports), then the near and far clouds.
 async function pixels(page: Page, selector: string) {
   return page.locator(selector).evaluate(element => {
     if (element instanceof HTMLVideoElement && element.readyState < 2) return []
@@ -8,7 +8,8 @@ async function pixels(page: Page, selector: string) {
     const ctx = document.createElement('canvas').getContext('2d')!
     ctx.canvas.width = ctx.canvas.height = 200
     ctx.drawImage(element as CanvasImageSource, 0, 0, 200, 200)
-    return [[100, 22], [22, 54], [8, 196], [100, 153]].map(([x, y]) =>
+    const wide = element instanceof HTMLCanvasElement && element.width / element.height > 1.5
+    return [[100, 22], [22, 54], [8, 196], [8, wide ? 144 : 172]].map(([x, y]) =>
       Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3)))
   })
 }
@@ -17,6 +18,32 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#scene')).toHaveAttribute('style', /--size/)
   await page.locator('#settings').click()
+})
+
+test('both cloud layers follow the sky color and stay distinct on white and black', async ({ page }) => {
+  const clouds = async () => (await pixels(page, '#sky')).slice(2)
+  expect(await clouds()).toEqual([[255, 250, 255], [238, 230, 255]])
+  for (const [name, dominant, weakest] of [
+    ['ピンク', 0, 1], ['水色', 2, 0], ['ミント', 1, 0], ['クリーム', 0, 2],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click()
+    const [near, far] = await clouds()
+    expect(near[dominant]).toBeGreaterThan(near[weakest])
+    expect(far[dominant]).toBeGreaterThan(far[weakest])
+    expect(near[weakest]).toBeGreaterThan(far[weakest])
+  }
+  await page.locator('#customColor').fill('#13705c')
+  for (const [red, green, blue] of await clouds()) {
+    expect(green).toBeGreaterThan(blue)
+    expect(blue).toBeGreaterThan(red)
+  }
+  for (const name of ['ホワイト', 'ブラック']) {
+    await page.getByRole('button', { name }).click()
+    const [[near], [far]] = await clouds()
+    expect(near - far).toBeGreaterThan(12)
+    if (name === 'ホワイト') expect(far).toBeLessThan(240)
+    else expect(near).toBeLessThan(128)
+  }
 })
 
 test('seven colors, custom color, plain background, persistence and restore', async ({ page, hasTouch }, info) => {
@@ -78,7 +105,7 @@ test('movie and GIF share the chosen background with or without decorations', as
       await expect.poll(async () => (await pixels(page, '#player ' + selector)).length).toBe(4)
       const samples = await pixels(page, '#player ' + selector)
       // Allow for video compression and the limited GIF palette.
-      const expected = decorated ? [[244, 186, 219], [255, 220, 104], [255, 250, 255]]
+      const expected = decorated ? [[244, 186, 219], [255, 220, 104], [255, 247, 250], [255, 223, 235]]
         : Array(4).fill([19, 112, 92])
       for (let i = 0; i < expected.length; i++) {
         for (let c = 0; c < 3; c++) expect(Math.abs(samples[i][c] - expected[i][c])).toBeLessThan(20)

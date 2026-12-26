@@ -59,7 +59,7 @@ export class Recording {
   private elapsed = 0
   private worker?: Worker
 
-  constructor(private picture: Picture) {}
+  constructor(private picture: Picture, private gloss: number) {}
 
   capture(renderer: Renderer, uv: Float32Array, now: number) {
     const time = this.elapsed = Math.max(0, Math.min(duration, now - this.start))
@@ -87,6 +87,7 @@ export class Recording {
     const size = 384
     const output = surface(size, true)
     const replay = new Renderer(document.createElement('canvas'), this.frames[0].uv, true)
+    replay.gloss = this.gloss
     replay.resize(size)
     replay.load(this.picture)
     const worker = this.worker = new Worker(new URL('./gif.worker.ts', import.meta.url), { type: 'module' })

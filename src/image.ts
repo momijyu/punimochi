@@ -1,3 +1,5 @@
+import { lightMap, maskSize } from './gloss'
+
 const maxBytes = 10 * 1024 * 1024
 const maxPixels = 16_777_216
 const maxEdge = 8192
@@ -6,6 +8,7 @@ const textureSize = 1536
 export type Picture = {
   pixels: HTMLCanvasElement
   alpha: Uint8ClampedArray
+  light: Uint8ClampedArray
   width: number
   height: number
   sample: boolean
@@ -93,9 +96,10 @@ export async function loadPicture(file?: File): Promise<Picture> {
     }
     if (!visible) throw new Error('画像全体が透明です。絵が入った画像を選んでね。')
     if (!transparent) throw new Error('透明な部分がありません。背景を透過した画像を選んでね。')
-    const hitMap = surface(256)
-    hitMap.drawImage(ctx.canvas, 0, 0, 256, 256)
-    return { pixels: ctx.canvas, alpha: hitMap.getImageData(0, 0, 256, 256).data, width, height, sample: !file }
+    const hitMap = surface(maskSize)
+    hitMap.drawImage(ctx.canvas, 0, 0, maskSize, maskSize)
+    const alpha = hitMap.getImageData(0, 0, maskSize, maskSize).data
+    return { pixels: ctx.canvas, alpha, light: lightMap(alpha), width, height, sample: !file }
   } finally {
     if (file) URL.revokeObjectURL(url)
   }

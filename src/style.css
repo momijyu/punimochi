@@ -12,6 +12,7 @@
   --line: 3px;
   --lift: 4px;
   --pink: #ff92b0;
+  --menu-room: 236px;
   --gap: clamp(14px, 2.8dvh, 28px);
   color: var(--ink);
   font: 800 16px/1.5 "Rounded", "Hiragino Maru Gothic ProN", sans-serif;
@@ -113,13 +114,15 @@ button:enabled:active {
   box-shadow: 0 var(--lift) var(--ink), 0 10px 22px #43234820;
 }
 .tuning-head, .levels { display: flex; align-items: center; gap: 8px }
-#amount {
+.levels + .tuning-head { margin-top: 12px }
+#tuning output {
   font: 700 17px/1.5 "Fredoka", sans-serif;
   text-align: center;
   min-width: 42px;
   background: #ffc5d8;
   border-radius: 99px;
 }
+#tuning #shine { background: #ffe6a6 }
 #restore {
   margin-left: auto;
   font-size: 12px;
@@ -134,8 +137,9 @@ button:enabled:active {
 }
 #restore:hover { color: var(--ink); text-decoration: underline }
 #restore svg { width: 14px }
-#wobble {
-  --track: linear-gradient(to right, var(--pink) var(--level), #e7deff var(--level));
+#gloss { --fill: #ffcf60 }
+#tuning input {
+  --track: linear-gradient(to right, var(--fill, var(--pink)) var(--level), #e7deff var(--level));
   display: block;
   width: 100%;
   height: 42px;
@@ -146,19 +150,19 @@ button:enabled:active {
   cursor: pointer;
   touch-action: none;
 }
-#wobble::-webkit-slider-runnable-track {
+#tuning input::-webkit-slider-runnable-track {
   height: 12px;
   background: var(--track);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
-#wobble::-moz-range-track {
+#tuning input::-moz-range-track {
   height: 8px;
   background: var(--track);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
-#wobble::-webkit-slider-thumb {
+#tuning input::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 28px;
   height: 28px;
@@ -168,7 +172,7 @@ button:enabled:active {
   box-shadow: 0 2px var(--ink);
   border-radius: 50%;
 }
-#wobble::-moz-range-thumb {
+#tuning input::-moz-range-thumb {
   width: 22px;
   height: 22px;
   background: white;
@@ -230,6 +234,15 @@ header:has(#settings[aria-expanded="true"]) + #stage #hint { opacity: 0 }
   top: 54%;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+/* Keep the lighting preview clear of the open panel on smaller screens. */
+@container (max-width: 840px) {
+  header:has(#settings[aria-expanded="true"]) + #stage #scene {
+    --preview-size: min(var(--size), (100cqh - var(--menu-room) - 10px) / .64);
+    width: var(--preview-size);
+    height: var(--preview-size);
+    top: max(54%, var(--menu-room) + var(--preview-size) * .275);
+  }
 }
 #shadow {
   position: absolute;
@@ -399,16 +412,21 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   #change svg { display: none }
   .actions button { font-size: 15px }
 }
+@media (max-height: 800px) {
+  :root { --menu-room: 160px }
+  #tuning { top: calc(100% + 10px); padding: 4px 16px 7px }
+  #restore { min-height: 32px }
+  #tuning input { height: 36px }
+  .levels { display: none }
+  .levels + .tuning-head { margin-top: 6px }
+}
 @media (max-height: 710px) {
   :root { --gap: 13px }
   main { padding: 14px 0 max(env(safe-area-inset-bottom), 12px) }
   #hint { font-size: 14px; padding: 5px 12px; bottom: calc(50% + var(--image-h) / 2 + 3%) }
-  #tuning { top: calc(100% + 10px); padding: 4px 16px 7px }
-  #restore { min-height: 32px }
-  #wobble { height: 36px }
-  .levels { font-size: 11px }
 }
 @media (orientation: landscape) and (max-height: 540px) {
+  :root { --menu-room: 0px }
   main { display: grid; grid-template-columns: 1fr clamp(130px, 23vw, 200px); grid-template-rows: auto 1fr; min-height: 320px; gap: 12px 20px }
   header { grid-column: 1 / 3 }
   h1 { font-size: 28px }
@@ -416,10 +434,11 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   #help, #settings { width: 38px }
   #tuning { width: 244px; padding-inline: 12px }
   .tuning-head { gap: 5px; font-size: 14px }
-  #amount { font-size: 15px; min-width: 35px }
+  #tuning output { font-size: 15px; min-width: 35px }
   #restore { font-size: 11px }
   .actions { flex-direction: column; justify-content: center; align-items: stretch; margin: 0; gap: 16px }
-  header:has(#settings[aria-expanded="true"]) ~ .actions { padding-top: 108px }
+  header:has(#settings[aria-expanded="true"]) ~ .actions { padding-top: 156px; gap: 10px }
+  header:has(#settings[aria-expanded="true"]) ~ .actions button { min-height: 39px; height: clamp(39px, 100dvh - 320px, 54px) }
   .actions button { flex: none; font-size: 15px; border-radius: 16px; height: 54px }
   footer, #hint { display: none }
 }

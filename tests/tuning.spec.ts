@@ -67,7 +67,7 @@ test('adjust, preview, remember, and restore wobble', async ({ page }, info) => 
 test('menu fits narrow screens and can be adjusted by touch', async ({ page, hasTouch }, info) => {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [[320,568], [375,667], [425,844], [460,800], [844,390]]) {
+  for (const [width, height] of [[320,568], [375,667], [425,844], [460,800], [568,320], [844,390]]) {
     await page.setViewportSize({width, height})
     await page.locator('#settings').click()
     const menu = (await page.locator('#tuning').boundingBox())!
@@ -80,6 +80,18 @@ test('menu fits narrow screens and can be adjusted by touch', async ({ page, has
     if (hasTouch) await page.touchscreen.tap(x, y)
     else await page.mouse.click(x, y)
     await expect.poll(async () => Number(await page.locator('#wobble').inputValue())).toBeGreaterThan(70)
+    const gloss = (await page.locator('#gloss').boundingBox())!
+    const point = [gloss.x + gloss.width * .3, gloss.y + gloss.height * .5] as const
+    if (hasTouch) await page.touchscreen.tap(...point)
+    else await page.mouse.click(...point)
+    await expect.poll(async () => Number(await page.locator('#gloss').inputValue())).toBeLessThan(40)
+    if (height > width) {
+      const canvas = (await page.locator('#toy').boundingBox())!
+      expect(canvas.y + canvas.height * .25).toBeGreaterThan(menu.y + menu.height)
+    } else {
+      const reset = (await page.locator('#reset').boundingBox())!
+      expect(reset.y).toBeGreaterThan(menu.y + menu.height)
+    }
     await page.screenshot({path: info.outputPath('menu-' + width + '.png')})
     if (width > height) {
       await page.locator('#record').click()

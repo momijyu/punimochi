@@ -1,4 +1,5 @@
 import { loadPicture, type Picture } from './image'
+import { maskSize } from './gloss'
 import { Motion, type Point } from './motion'
 import { Renderer } from './renderer'
 import { Recording, duration } from './recording'
@@ -13,8 +14,6 @@ const images = $<HTMLDialogElement>('images')
 const guide = $<HTMLDialogElement>('guide')
 const settings = $<HTMLButtonElement>('settings')
 const tuning = $('tuning')
-const wobble = $<HTMLInputElement>('wobble')
-const wobbleKey = 'punimochi.wobble'
 const file = $<HTMLInputElement>('file')
 const motion = new Motion()
 const renderer = new Renderer(canvas, motion.uv)
@@ -88,11 +87,11 @@ function position(e: PointerEvent): Point {
 function hits(point: Point) {
   if (!picture || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return false
   const { x, y } = motion.source(point)
-  const a = Math.floor(x * 256), b = Math.floor(y * 256)
+  const a = Math.floor(x * maskSize), b = Math.floor(y * maskSize)
   // A narrow tolerance around visible pixels makes fine lines easier to grab.
   for (let j = b - 4; j <= b + 4; j++) {
     for (let i = a - 4; i <= a + 4; i++) {
-      if (picture.alpha[(j * 256 + i) * 4 + 3] > 0) return true
+      if (picture.alpha[(j * maskSize + i) * 4 + 3] > 0) return true
     }
   }
   return false
@@ -155,7 +154,7 @@ canvas.addEventListener('blur', () => { if (pressedKey) release() })
 function showSettings(open: boolean) {
   tuning.hidden = !open
   settings.setAttribute('aria-expanded', String(open))
-  settings.title = settings.ariaLabel = open ? '設定を閉じる' : 'ぷるぷる設定'
+  settings.title = settings.ariaLabel = open ? '設定を閉じる' : tuning.ariaLabel!
 }
 
 settings.onclick = () => showSettings(tuning.hidden)
@@ -176,20 +175,37 @@ document.addEventListener('keydown', e => {
   settings.focus()
 })
 
-function applyWobble() {
-  motion.wobble = wobble.valueAsNumber
-  $('amount').textContent = wobble.value
-  wobble.style.setProperty('--level', wobble.value + '%')
+function bindSlider(id: string, output: string, apply: (value: number) => void, preview?: () => void) {
+  const input = $<HTMLInputElement>(id)
+  const key = 'punimochi.' + id
+  function update() {
+    $(output).textContent = input.value
+    input.style.setProperty('--level', input.value + '%')
+    apply(input.valueAsNumber)
+  }
+  function save() {
+    try { localStorage.setItem(key, input.value) } catch { /* Session only. */ }
+    preview?.()
+  }
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved !== null && /^([0-9]{1,2}|100)$/.test(saved)) input.value = saved
+  } catch { /* Storage may be disabled. */ }
+  update()
+  input.oninput = update
+  input.onchange = save
+  return () => {
+    input.value = input.defaultValue
+    update()
+    save()
+  }
 }
-try {
-  const saved = localStorage.getItem(wobbleKey)
-  if (saved !== null && /^([0-9]{1,2}|100)$/.test(saved)) wobble.value = saved
-} catch { /* Storage may be disabled. Keep the session setting in memory. */ }
-applyWobble()
 
-function confirmWobble() {
-  applyWobble()
-  try { localStorage.setItem(wobbleKey, wobble.value) } catch { /* Session only. */ }
+const restoreGloss = bindSlider('gloss', 'shine', value => {
+  renderer.gloss = value / 100
+  if (picture) renderer.paint(motion.uv)
+})
+const restoreWobble = bindSlider('wobble', 'amount', value => { motion.wobble = value }, () => {
   if (!picture || motion.count || recording || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   // Replay the same short pull for each setting so the rebound is easy to compare.
   motion.reset()
@@ -197,12 +213,10 @@ function confirmWobble() {
   motion.move({ x: .5, y: .34 })
   motion.step(.05)
   motion.release()
-}
-wobble.oninput = applyWobble
-wobble.onchange = confirmWobble
+})
 $('restore').onclick = () => {
-  wobble.value = wobble.defaultValue
-  confirmWobble()
+  restoreGloss()
+  restoreWobble()
 }
 
 $('reset').onclick = () => { reset(); notify('元の形に戻しました') }
@@ -275,7 +289,7 @@ function finish(discard = false) {
 
 $('record').onclick = () => {
   if (!picture || recording) return
-  recording = new Recording(picture)
+  recording = new Recording(picture, renderer.gloss)
   recording.capture(renderer, motion.uv, performance.now())
   $('count').textContent = (duration / 1000).toFixed(1)
   recordingUI(true)

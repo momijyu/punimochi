@@ -33,7 +33,7 @@ test('transparent PNG, WebP and return to the sample', async ({page}) => {
   const ratio = () => page.locator('#scene').evaluate(el =>
     parseFloat(el.style.getPropertyValue('--image-w')) / parseFloat(el.style.getPropertyValue('--image-h')))
   expect(await ratio()).toBeCloseTo(.4)
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /選んだ画像/)
+  await expect(page.locator('canvas#toy')).toHaveAttribute('aria-label', /選んだ画像/)
   await page.locator('#change').click()
   // Lossless 16 x 16 WebP with an 8 x 8 green square on transparency.
   const webp = Buffer.from('UklGRiwAAABXRUJQVlA4TCAAAAAvD8ADEA8wuzMzVfMf8CDItpnB/C0vsVwhov8TQM6HBA==', 'base64')
@@ -42,7 +42,7 @@ test('transparent PNG, WebP and return to the sample', async ({page}) => {
   expect(await ratio()).toBeCloseTo(1)
   await page.locator('#change').click()
   await page.locator('#sample').click()
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /ねこもち/)
+  await expect(page.locator('canvas#toy')).toHaveAttribute('aria-label', /ねこもち/)
   expect(requests).toEqual([])
 })
 
@@ -65,5 +65,5 @@ test('invalid or oversized images give an explanation and keep the current image
     await expect(page.locator('#uploadStatus')).toContainText(text)
   }
   await page.locator('#images .close').click()
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /ねこもち/)
+  await expect(page.locator('canvas#toy')).toHaveAttribute('aria-label', /ねこもち/)
 })

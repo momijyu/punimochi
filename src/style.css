@@ -12,7 +12,7 @@
   --line: 3px;
   --lift: 4px;
   --pink: #ff92b0;
-  --menu-room: 236px;
+  --menu-room: 302px;
   --gap: clamp(14px, 2.8dvh, 28px);
   color: var(--ink);
   font: 800 16px/1.5 "Rounded", "Hiragino Maru Gothic ProN", sans-serif;
@@ -106,15 +106,15 @@ button:enabled:active {
   position: absolute;
   top: calc(100% + 14px);
   right: 0;
-  width: min(100%, 316px);
-  padding: 12px 20px 14px;
+  width: min(100%, 336px);
+  padding: 9px 18px 12px;
   background: var(--cream);
   border: var(--line) solid;
   border-radius: 22px;
   box-shadow: 0 var(--lift) var(--ink), 0 10px 22px #43234820;
 }
 .tuning-head, .levels { display: flex; align-items: center; gap: 8px }
-.levels + .tuning-head { margin-top: 12px }
+.levels + .tuning-head { margin-top: 8px }
 #tuning output {
   font: 700 17px/1.5 "Fredoka", sans-serif;
   text-align: center;
@@ -138,11 +138,11 @@ button:enabled:active {
 #restore:hover { color: var(--ink); text-decoration: underline }
 #restore svg { width: 14px }
 #gloss { --fill: #ffcf60 }
-#tuning input {
+#tuning input[type="range"] {
   --track: linear-gradient(to right, var(--fill, var(--pink)) var(--level), #e7deff var(--level));
   display: block;
   width: 100%;
-  height: 42px;
+  height: 40px;
   margin: 0;
   background: transparent;
   appearance: none;
@@ -150,19 +150,19 @@ button:enabled:active {
   cursor: pointer;
   touch-action: none;
 }
-#tuning input::-webkit-slider-runnable-track {
+#tuning input[type="range"]::-webkit-slider-runnable-track {
   height: 12px;
   background: var(--track);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
-#tuning input::-moz-range-track {
+#tuning input[type="range"]::-moz-range-track {
   height: 8px;
   background: var(--track);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
-#tuning input::-webkit-slider-thumb {
+#tuning input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 28px;
   height: 28px;
@@ -172,7 +172,7 @@ button:enabled:active {
   box-shadow: 0 2px var(--ink);
   border-radius: 50%;
 }
-#tuning input::-moz-range-thumb {
+#tuning input[type="range"]::-moz-range-thumb {
   width: 22px;
   height: 22px;
   background: white;
@@ -181,6 +181,100 @@ button:enabled:active {
   border-radius: 50%;
 }
 .levels { justify-content: space-between; color: #755d74; font-size: 12px }
+.background-head { min-height: 36px }
+#colorName { color: #755d74; font-size: 12px }
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+  min-height: inherit;
+  cursor: pointer;
+}
+#decorations {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: #e6dfee;
+  border: 2px solid var(--ink);
+  border-radius: 30px;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 1px;
+}
+#decorations::before {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  background: white;
+  border: 2px solid var(--ink);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transition: transform .15s;
+}
+#decorations:checked { background: var(--pink) }
+#decorations:checked::before { transform: translateX(16px) }
+#palette {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  align-items: center;
+  justify-items: center;
+  height: 38px;
+}
+#palette button, .wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(86%, 31px);
+  aspect-ratio: 1;
+  padding: 0;
+  min-height: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 2px var(--ink);
+  cursor: pointer;
+}
+#palette button[aria-pressed="true"]::after {
+  content: "";
+  width: 15px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 51%, 14% 33%, 39% 62%, 86% 2%, 100% 19%, 39% 98%);
+}
+.wheel {
+  background: conic-gradient(#ff859a, #ffe36e, #82e5ac, #7dd8ff, #b189ff, #ff859a);
+}
+.wheel::before {
+  content: "";
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--picked, white);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.wheel::after {
+  content: "";
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  background: linear-gradient(var(--ink) 0 0) center / 100% 2px no-repeat,
+              linear-gradient(var(--ink) 0 0) center / 2px 100% no-repeat;
+}
+.custom .wheel::after { display: none }
+.wheel:has(:focus-visible) { outline: 4px solid #875ad9; outline-offset: 3px }
+#customColor {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+  z-index: 1;
+}
 header:has(#settings[aria-expanded="true"]) + #stage #hint { opacity: 0 }
 #stage {
   position: relative;
@@ -190,42 +284,21 @@ header:has(#settings[aria-expanded="true"]) + #stage #hint { opacity: 0 }
   overflow: hidden;
   border: var(--line) solid var(--ink);
   border-radius: 36px;
-  background: linear-gradient(#c8bdff 0%, #ddd3ff 72%, #e4d7ff);
-  box-shadow: 0 5px var(--ink), inset 0 5px #ffffff55;
+  background: #ddd3ff;
+  box-shadow: 0 5px var(--ink);
   touch-action: none;
   -webkit-touch-callout: none;
 }
-.sky, .sky::before {
+#sky { pointer-events: none }
+#stage:has(#shadow:not([hidden]))::before {
+  content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 5px #ffffff55;
   pointer-events: none;
+  z-index: 1;
 }
-.sky { background: url(/clouds.svg) center bottom / 100% min(35%, 210px) no-repeat }
-.sky::before {
-  content: "";
-  background:
-    radial-gradient(circle at 8% 43%, #fffc 3px, transparent 4px),
-    radial-gradient(circle at 29% 15%, #fffc 4px, transparent 5px),
-    radial-gradient(circle at 24% 68%, #fffd 4px, transparent 5px),
-    radial-gradient(circle at 72% 79%, #fffc 3px, transparent 4px),
-    radial-gradient(circle at 76% 23%, #fffc 3px, transparent 4px),
-    radial-gradient(circle at 93% 36%, #fffc 4px, transparent 5px);
-}
-.sky i { position: absolute; aspect-ratio: 1/1.1 }
-.star { width: clamp(30px, 4.4%, 52px); background: center / contain no-repeat url(/star.svg) }
-.s1 { left: 15%; top: 22%; transform: rotate(-11deg) }
-.s2 { right: 15%; bottom: 32%; transform: rotate(11deg); width: clamp(32px, 5%, 56px) }
-.s3 { right: 21%; top: 16%; transform: rotate(8deg); width: clamp(17px, 2.5%, 31px) }
-.twinkle {
-  width: clamp(18px, 2.8%, 34px);
-  background: #fff;
-  clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 63%, 50% 100%, 37% 63%, 0 50%, 37% 35%);
-}
-.t1 { left: 12%; top: 16%; scale: .68 }
-.t2 { left: 18%; bottom: 34% }
-.t3 { left: 21%; bottom: 31%; scale: .55 }
-.t4 { right: 11%; top: 21% }
-.t5 { right: 12%; bottom: 42%; scale: .76 }
 #scene {
   width: var(--size);
   height: var(--size);
@@ -381,21 +454,10 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   .tools > button { height: 44px; min-height: 44px; font-size: 15px; padding: 0 13px; gap: .4em }
   #help, #settings { width: 44px }
   #help { font-size: 24px }
-  #stage { border-radius: 26px; box-shadow: 0 4px var(--ink), inset 0 4px #ffffff55 }
-  .sky { background-size: 135% 25% }
+  #stage { border-radius: 26px; box-shadow: 0 4px var(--ink) }
   .actions button { height: clamp(50px, 7dvh, 60px); border-radius: 18px; font-size: 17px }
   footer { font-size: 12px; padding-top: 0 }
   #hint { font-size: 15px; padding: 7px 14px; bottom: calc(50% + var(--image-h) / 2 + 6%) }
-}
-@container (max-aspect-ratio: 3/2) {
-  .s1 { left: 7%; top: 24% }
-  .s2 { right: 6%; bottom: 17% }
-  .s3 { right: 11%; top: 11% }
-  .t1 { left: 5%; top: 18% }
-  .t2 { left: 12%; bottom: 20% }
-  .t3 { left: 18%; bottom: 18% }
-  .t4 { right: 8%; top: 26% }
-  .t5 { right: 4%; bottom: 28% }
 }
 @media (max-width: 455px) {
   .tools { gap: 8px }
@@ -413,12 +475,14 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   .actions button { font-size: 15px }
 }
 @media (max-height: 800px) {
-  :root { --menu-room: 160px }
+  :root { --menu-room: 238px }
   #tuning { top: calc(100% + 10px); padding: 4px 16px 7px }
   #restore { min-height: 32px }
-  #tuning input { height: 36px }
+  #tuning input[type="range"] { height: 36px }
   .levels { display: none }
   .levels + .tuning-head { margin-top: 6px }
+  .background-head { min-height: 32px }
+  #palette { height: 36px }
 }
 @media (max-height: 710px) {
   :root { --gap: 13px }
@@ -432,12 +496,17 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   h1 { font-size: 28px }
   #help, #settings, #change { height: 38px; min-height: 38px }
   #help, #settings { width: 38px }
-  #tuning { width: 244px; padding-inline: 12px }
+  #tuning { width: 266px; padding: 3px 10px 5px }
+  #tuning input[type="range"] { height: 30px }
+  .levels + .tuning-head { margin-top: 2px }
   .tuning-head { gap: 5px; font-size: 14px }
   #tuning output { font-size: 15px; min-width: 35px }
-  #restore { font-size: 11px }
+  #restore, .background-head { min-height: 28px }
+  #restore, #colorName, .toggle { font-size: 11px }
+  #palette { height: 32px }
   .actions { flex-direction: column; justify-content: center; align-items: stretch; margin: 0; gap: 16px }
-  header:has(#settings[aria-expanded="true"]) ~ .actions { padding-top: 156px; gap: 10px }
+  main:has(#settings[aria-expanded="true"]) { grid-template-columns: 1fr 266px }
+  header:has(#settings[aria-expanded="true"]) ~ .actions { flex-direction: row; align-items: center; padding-top: 200px; gap: 10px }
   header:has(#settings[aria-expanded="true"]) ~ .actions button { min-height: 39px; height: clamp(39px, 100dvh - 320px, 54px) }
   .actions button { flex: none; font-size: 15px; border-radius: 16px; height: 54px }
   footer, #hint { display: none }

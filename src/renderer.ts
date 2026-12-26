@@ -207,15 +207,9 @@ export class Renderer {
     this.painter.paint(uv, this.gloss)
   }
 
-  composite(ctx: CanvasRenderingContext2D) {
+  composite(ctx: CanvasRenderingContext2D, background: HTMLCanvasElement) {
     const size = ctx.canvas.width
-    ctx.fillStyle = '#ddd3ff'
-    ctx.fillRect(0, 0, size, size)
-    ctx.fillStyle = '#9061bd45'
-    ctx.beginPath()
-    ctx.ellipse(size / 2, (.495 + this.picture.height / 2) * size,
-      this.picture.width * .49 * size, .035 * size, 0, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.drawImage(background, 0, 0, size, size)
     ctx.drawImage(this.canvas, 0, 0, size, size)
   }
 }

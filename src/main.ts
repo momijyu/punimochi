@@ -4,9 +4,11 @@ import { Motion, type Point } from './motion'
 import { Renderer } from './renderer'
 import { Recording, duration } from './recording'
 import { preview } from './preview'
+import { backgroundSettings, paintBackground, skyReady, type Background } from './background'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const stage = $('stage')
+const sky = $<HTMLCanvasElement>('sky')
 const canvas = $<HTMLCanvasElement>('toy')
 const scene = $('scene')
 const hint = $('hint')
@@ -29,7 +31,21 @@ function notify(message: string) {
   toastTimeout = window.setTimeout(() => { $('notice').textContent = '' }, 2400)
 }
 
+function showBackground(state: Background) {
+  const scale = Math.min(2, devicePixelRatio)
+  const width = Math.round(stage.clientWidth * scale)
+  const height = Math.round(stage.clientHeight * scale)
+  if (sky.width !== width || sky.height !== height) {
+    sky.width = width
+    sky.height = height
+  }
+  $('shadow').hidden = !state.decorated
+  paintBackground(sky.getContext('2d')!, state)
+}
+
+const background = backgroundSettings(showBackground)
 function layout() {
+  showBackground(background.state)
   if (!picture) return
   const size = Math.min(stage.clientWidth * 1.2, stage.clientHeight * 1.18)
   scene.style.setProperty('--size', size + 'px')
@@ -215,6 +231,7 @@ const restoreWobble = bindSlider('wobble', 'amount', value => { motion.wobble = 
   motion.release()
 })
 $('restore').onclick = () => {
+  background.restore()
   restoreGloss()
   restoreWobble()
 }
@@ -241,7 +258,7 @@ async function changeImage(selected?: File) {
   const token = ++request
   $('uploadStatus').textContent = '読み込み中…'
   try {
-    const image = await loadPicture(selected)
+    const [image] = await Promise.all([loadPicture(selected), skyReady])
     if (token !== request) return
     replace(image)
     images.close()
@@ -289,7 +306,7 @@ function finish(discard = false) {
 
 $('record').onclick = () => {
   if (!picture || recording) return
-  recording = new Recording(picture, renderer.gloss)
+  recording = new Recording(picture, renderer.gloss, background.state)
   recording.capture(renderer, motion.uv, performance.now())
   $('count').textContent = (duration / 1000).toFixed(1)
   recordingUI(true)

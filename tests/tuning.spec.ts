@@ -34,7 +34,7 @@ test('adjust, preview, remember, and restore wobble', async ({ page }, info) => 
   const button = page.locator('#settings')
   const menu = page.locator('#tuning')
   const slider = page.getByRole('slider', { name: 'ぷるぷる度' })
-  const toy = page.locator('canvas')
+  const toy = page.locator('canvas#toy')
   await expect(page.locator('#scene')).toHaveAttribute('style', /--size/)
   const initial = await toy.evaluate(canvas => canvas.toDataURL())
   await expect(menu).toBeHidden()

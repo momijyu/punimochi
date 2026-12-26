@@ -27,14 +27,14 @@
       <h1><img src="/icon.svg" alt="">punimochi</h1>
       <div class="tools">
         <button id="help" aria-label="あそびかた" title="あそびかた" aria-haspopup="dialog">?</button>
-        <button id="settings" aria-label="ぷるぷると光の設定" title="ぷるぷると光の設定" aria-expanded="false" aria-controls="tuning">
+        <button id="settings" aria-label="ぷるぷる・光・背景の設定" title="ぷるぷる・光・背景の設定" aria-expanded="false" aria-controls="tuning">
           <svg aria-hidden="true"><use href="#sliders"/><use href="#cross"/></svg>
         </button>
-        <section id="tuning" aria-label="ぷるぷると光の設定" hidden>
+        <section id="tuning" aria-label="ぷるぷる・光・背景の設定" hidden>
           <div class="tuning-head">
             <label for="wobble">ぷるぷる度</label>
             <output id="amount" for="wobble">50</output>
-            <button id="restore" title="両方の設定を初期値に戻す"><svg aria-hidden="true"><use href="#again"/></svg>初期値に戻す</button>
+            <button id="restore" title="すべての設定を初期値に戻す"><svg aria-hidden="true"><use href="#again"/></svg>初期値に戻す</button>
           </div>
           <input id="wobble" type="range" min="0" max="100" step="1" value="50">
           <div class="levels" aria-hidden="true"><span>ひかえめ</span><span>つよめ</span></div>
@@ -44,15 +44,22 @@
           </div>
           <input id="gloss" type="range" min="0" max="100" step="1" value="70">
           <div class="levels" aria-hidden="true"><span>なし</span><span>つやつや</span></div>
+          <div class="tuning-head background-head">
+            <span id="backgroundTitle">背景色</span>
+            <span id="colorName" aria-live="polite"></span>
+            <label class="toggle">星と雲<input id="decorations" type="checkbox" role="switch" checked></label>
+          </div>
+          <div id="palette" role="group" aria-labelledby="backgroundTitle">
+            <label class="wheel" title="好きな色を選ぶ">
+              <input type="color" id="customColor" aria-label="好きな色を選ぶ">
+            </label>
+          </div>
         </section>
         <button id="change" aria-haspopup="dialog"><svg><use href="#pic"/></svg>画像を変更</button>
       </div>
     </header>
     <section id="stage" aria-label="画像で遊ぶ">
-      <div class="sky" aria-hidden="true">
-        <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i>
-        <i class="twinkle t1"></i><i class="twinkle t2"></i><i class="twinkle t3"></i><i class="twinkle t4"></i><i class="twinkle t5"></i>
-      </div>
+      <canvas id="sky" aria-hidden="true"></canvas>
       <div id="scene">
         <div id="shadow"></div>
         <canvas id="toy" aria-label="ねこもち。指で押したり、2本指で伸ばしたりできます。" tabindex="0"></canvas>
@@ -74,7 +81,7 @@
     <h2 id="guideTitle">あそびかた</h2>
     <ol>
       <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
-      <li><b>ぷるぷる度と光の反射を調整</b><p>「？」の隣の設定ボタンから、揺れの強さとツヤを変えられるよ。「光の反射」を0にすると、元の絵のまま遊べるよ。</p></li>
+      <li><b>揺れ・ツヤ・背景を調整</b><p>「？」の隣の設定ボタンから、ぷるぷる度と光の反射を変えられるよ。虹色のボタンで好きな背景色を選んで、「星と雲」をオフにすると無地になるよ。</p></li>
       <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
       <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを確認して保存できるよ。</p></li>
     </ol>

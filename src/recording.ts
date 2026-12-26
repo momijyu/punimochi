@@ -1,5 +1,6 @@
 import { surface, type Picture } from './image'
 import { Renderer } from './renderer'
+import { captureBackground, type Background } from './background'
 
 export const duration = 5000
 const gifInterval = 80
@@ -51,6 +52,7 @@ function videoCapture() {
 }
 
 export class Recording {
+  private readonly background: HTMLCanvasElement
   private video = videoCapture()
   private start = performance.now()
   private lastVideo = -Infinity
@@ -59,12 +61,14 @@ export class Recording {
   private elapsed = 0
   private worker?: Worker
 
-  constructor(private picture: Picture, private gloss: number) {}
+  constructor(private picture: Picture, private gloss: number, settings: Background) {
+    this.background = captureBackground(settings, picture)
+  }
 
   capture(renderer: Renderer, uv: Float32Array, now: number) {
     const time = this.elapsed = Math.max(0, Math.min(duration, now - this.start))
     if (this.video && time - this.lastVideo >= 30) {
-      renderer.composite(this.video.target)
+      renderer.composite(this.video.target, this.background)
       this.lastVideo = time
     }
     if (time >= this.frames.length * gifInterval) this.frames.push({ time, uv: uv.slice() })
@@ -107,7 +111,7 @@ export class Recording {
           const end = this.frames[i + 1]?.time ?? this.elapsed
           const delay = Math.max(30, (Math.round(end / 10) - Math.round(time / 10)) * 10)
           replay.paint(uv)
-          replay.composite(output)
+          replay.composite(output, this.background)
           const frame = output.getImageData(0, 0, size, size)
           worker.postMessage({ frame, delay, last: ++i === this.frames.length }, [frame.data.buffer])
           progress(Math.floor(i / this.frames.length * 100))

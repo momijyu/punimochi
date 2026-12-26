@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function canvasState(page: Page) {
-  return page.locator('canvas').evaluate(canvas => {
+  return page.locator('canvas#toy').evaluate(canvas => {
     const ctx = document.createElement('canvas').getContext('2d')!
     ctx.canvas.width = ctx.canvas.height = 128
     ctx.drawImage(canvas, 0, 0, 128, 128)
@@ -20,7 +20,7 @@ test.beforeEach(async ({page}) => {
 })
 
 test('initial layout and deformation', async ({ page }, info) => {
-  const toy = page.locator('canvas')
+  const toy = page.locator('canvas#toy')
   const initial = await canvasState(page)
   expect(initial.corner).toBe(0)
   expect(initial.center).toBe(255)
@@ -45,7 +45,7 @@ test('only reset and record appear below the stage, keyboard and pointer control
   await page.locator('#help').click()
   await expect(page.locator('#guide')).toBeVisible()
   await page.locator('#guide .wide').click()
-  await page.locator('canvas').focus()
+  await page.locator('canvas#toy').focus()
   await page.keyboard.down('ArrowUp')
   await expect.poll(async () => (await canvasState(page)).image !== initial.image).toBe(true)
   await page.keyboard.up('ArrowUp')
@@ -91,7 +91,7 @@ test.describe('touch input', () => {
   test('two fingers stretch both cheeks, then either one can keep pulling', async ({ page, browserName }, info) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    const box = (await page.locator('canvas').boundingBox())!
+    const box = (await page.locator('canvas#toy').boundingBox())!
     const initial = await canvasState(page)
     const finger = (id: number, x: number) => ({ id, x: box.x + x * box.width, y: box.y + .56 * box.height })
     const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null
@@ -118,7 +118,7 @@ test.describe('touch input', () => {
       }
       last = points
     }
-    const edges = () => page.locator('canvas').evaluate(canvas => {
+    const edges = () => page.locator('canvas#toy').evaluate(canvas => {
       const c = document.createElement('canvas').getContext('2d')!
       c.canvas.width = c.canvas.height = 128
       c.drawImage(canvas, 0, 0, 128, 128)
@@ -155,7 +155,7 @@ test('software rendering works with WebGL disabled', async ({ page }) => {
   const initial = await canvasState(page)
   expect(initial.corner).toBe(0)
   expect(initial.center).toBe(255)
-  await page.locator('canvas').focus()
+  await page.locator('canvas#toy').focus()
   await page.keyboard.down('Space')
   await expect.poll(async () => (await canvasState(page)).image !== initial.image).toBe(true)
   await page.keyboard.up('Space')

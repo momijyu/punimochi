@@ -48,8 +48,13 @@ TEST_CLOUDFLARE=1 npm test
 
 Cloudflare Workersの静的アセット配信を使う設定です。`wrangler.jsonc` にプロジェクト名と配信ディレクトリを指定しています。サーバー処理やデータベースはありません。
 
-- `npm run check:cloudflare` で、公開せずにビルドとデプロイ設定を確認できます。
-- 公開時は対象のCloudflareアカウントでWranglerにログインし、`npm run deploy` を実行します。このコマンドは実際に公開します。
+### 自動デプロイ
+
+1. 公開前に `npm run check:cloudflare` でビルドとデプロイ設定を確認できます。このコマンドでは公開されません。
+2. GitHubの `momijyu/punimochi` の `main` にプッシュすると、Cloudflare Workers Buildsが `npm run build` を実行し、成功すると `npx wrangler deploy` で本番に公開します。
+3. GitHubのコミットに付くチェックと、Cloudflareの「punimochi」→「Deployments」で結果を確認します。
+
+手動で公開する場合のみ、対象のCloudflareアカウントでWranglerにログインし、`npm run deploy` を実行します。
 
 ## リンクのプレビューとアイコン
 

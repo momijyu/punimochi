@@ -1,4 +1,25 @@
 import { test, expect, type Page } from '@playwright/test'
+import { lightMap, lightSize, maskSize } from '../src/gloss'
+
+test('the rim fades at a forked tip but stays bright on the smooth side', () => {
+  const alpha = new Uint8ClampedArray(maskSize * maskSize * 4)
+  // Two points separated by a notch narrower than the lighting blur.
+  for (let y = 60; y < 196; y++) {
+    const tip = Math.max(0, 18 - Math.abs(y - 82) * 2, 18 - Math.abs(y - 97) * 2)
+    for (let x = 60; x < 180 + tip; x++) alpha[(y * maskSize + x) * 4 + 3] = 255
+  }
+  const light = lightMap(alpha)
+  const scale = lightSize / maskSize
+  function brightestRim(y: number) {
+    let peak = 0
+    for (let x = 160 * scale; x < 180 * scale; x++) {
+      peak = Math.max(peak, light[(y * scale * lightSize + x) * 4 + 2])
+    }
+    return peak
+  }
+  expect(brightestRim(120)).toBeGreaterThan(150)
+  for (let y = 86; y <= 94; y++) expect(brightestRim(y)).toBeLessThan(30)
+})
 
 // A flat gray disc makes the position and intensity of the highlights
 // measurable. Include a translucent patch and a cutout near its edge.

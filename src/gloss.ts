@@ -55,6 +55,12 @@ export function lightMap(alpha: Uint8ClampedArray) {
   const width = right - left + 1, height = bottom - top + 1
   const size = Math.min(width, height)
   const radius = Math.max(1, Math.round(size * .065))
+  // A broad blur can bridge a narrow notch, leaving a bright line across
+  // the base of a protrusion. Check for open space just beyond the rim
+  // using a narrower horizontal footprint than the rounded shading below.
+  const occlusion = new Float32Array(n * n)
+  blur(mask, temp, Math.max(1, Math.round(radius * .46)))
+  blur(temp, occlusion, Math.round(radius * 1.3))
   for (let i = 0; i < 3; i++) {
     blur(mask, temp, radius)
     blur(temp, mask, radius)
@@ -74,10 +80,18 @@ export function lightMap(alpha: Uint8ClampedArray) {
       // The direction of the silhouette's slope separates the reflected sky
       // on the right from the cooler shadow underneath. Leave outlines clear.
       const side = Math.max(0, mask[i - radius] - mask[i + radius])
-      const base = Math.max(0, mask[i - radius * n] - mask[i + radius * n])
+      const slope = mask[i - radius * n] - mask[i + radius * n]
       const edge = smooth(.54, .77, coverage)
-      const rim = side * edge * (1 - smooth(.76, .94, coverage)) * (1 - smooth(.57, .91, (y - top) / height))
-      const shade = base * smooth(.47, .69, coverage) * .43 + side * edge * .16
+      // Half coverage is roughly the contour. Probe farther from pixels
+      // deeper inside, interpolating so the fade doesn't form steps.
+      const offset = radius * (.44 + 3 * Math.max(0, coverage - .5))
+      const j = i + Math.floor(offset)
+      const blocked = occlusion[j] + (occlusion[j + 1] - occlusion[j]) * (offset % 1)
+      // Slanted edges naturally fill part of the probe even in open space.
+      const exposed = 1 - smooth(.02, .34, blocked - Math.abs(slope) * .65)
+      const rim = side * edge * exposed * (1 - smooth(.76, .94, coverage))
+        * (1 - smooth(.57, .91, (y - top) / height))
+      const shade = Math.max(0, slope) * smooth(.47, .69, coverage) * .43 + side * edge * .16
       map[i * 4 + 2] = 255 * rim * 1.5
       map[i * 4 + 3] = 255 * shade
     }

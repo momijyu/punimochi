@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="jelly" x2="0" y2="1">
+      <stop stop-color="#ffe3ee"/><stop offset=".58" stop-color="#ffbad2"/><stop offset="1" stop-color="#ff84ad"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 26C9 10 11 3 24 14Q32 12 40 14C53 3 55 10 55 26C68 48 58 55 32 55S-4 48 9 26Z" fill="url(#jelly)" stroke="#42283f" stroke-width="4.6" stroke-linejoin="round"/>
+  <g fill="#40233d">
+    <ellipse cx="19.7" cy="33" rx="3.6" ry="4.7"/>
+    <ellipse cx="44.3" cy="33" rx="3.6" ry="4.7"/>
+  </g>
+  <g stroke-linecap="round" fill="none">
+    <path d="M26 37q2 5 6 1q4 4 6-1" stroke="#40233d" stroke-linejoin="round" stroke-width="3.4"/>
+    <path d="M11 41h5m32 0h5" stroke="#fb5a89" stroke-width="5.4"/>
+    <path d="M15 25q2-4 6-5" stroke="white" stroke-width="4.5"/>
+  </g>
+</svg>

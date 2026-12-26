@@ -51,6 +51,12 @@ Cloudflare Workersの静的アセット配信を使う設定です。`wrangler.j
 - `npm run check:cloudflare` で、公開せずにビルドとデプロイ設定を確認できます。
 - 公開時は対象のCloudflareアカウントでWranglerにログインし、`npm run deploy` を実行します。このコマンドは実際に公開します。
 
+## リンクのプレビューとアイコン
+
+OGPとXのカードには、いちごミルク柄の `public/ogp.png`（1200×630px）を使います。初回公開でURLが決まったら、`index.html` に `og:url` を追加し、`og:image` と `twitter:image` を公開先の絶対URLに変更して再度ビルド・公開します。
+
+タブ用のアイコンは `public/favicon.svg` と `public/favicon.ico`、ホーム画面用は `public/apple-touch-icon.png` です。アプリ内のロゴには引き続き `public/icon.svg` を使います。
+
 ## 実装
 
 - `src/image.ts` でファイル形式、寸法、透明度を確認します。

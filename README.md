@@ -53,7 +53,7 @@ Cloudflare Workersの静的アセット配信を使う設定です。`wrangler.j
 
 ## リンクのプレビューとアイコン
 
-OGPとXのカードには、いちごミルク柄の `public/ogp.png`（1200×630px）を使います。初回公開でURLが決まったら、`index.html` に `og:url` を追加し、`og:image` と `twitter:image` を公開先の絶対URLに変更して再度ビルド・公開します。
+公開URLは [https://punimochi.momijyu.dev/](https://punimochi.momijyu.dev/) です。OGPとXのカードには、いちごミルク柄の [ogp.png](https://punimochi.momijyu.dev/ogp.png)（1200×630px）を使います。ドメインを変更する場合は、`index.html` の `canonical`、`og:url`、`og:image`、`twitter:image` と `tests/metadata.spec.ts` のURLを更新します。
 
 タブ用のアイコンは `public/favicon.svg` と `public/favicon.ico`、ホーム画面用は `public/apple-touch-icon.png` です。アプリ内のロゴには引き続き `public/icon.svg` を使います。
 

@@ -60,9 +60,9 @@ function openPreview(saved: LastRecording) {
   let movieFile: File | undefined
   let selected: File | undefined
   let closed = false
-  const text = '画像をもちもちにしてみた！ #punimochi'
-  const url = location.origin + location.pathname
-  post.value = text + (location.protocol === 'https:' ? '\n' + url : '')
+  const text = '画像をもちもちにしてみた！ #ぷにもち'
+  const postUrl = 'https://x.com/momijyu_/status/2137059912056471994'
+  post.value = text + '\n' + postUrl
   post.hidden = true
   dialog.querySelector<HTMLElement>('#interrupted')!.hidden = !saved.interrupted
   message.textContent = ''

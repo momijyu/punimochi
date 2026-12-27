@@ -71,8 +71,9 @@ test('without MediaRecorder, discard and auto-stop after five seconds', async ({
 test('file sharing is explicit and the save button survives cancellation', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'canShare', { value: () => true })
-    Object.defineProperty(navigator, 'share', { value: async ({files}: ShareData) => {
+    Object.defineProperty(navigator, 'share', { value: async ({files, text}: ShareData) => {
       document.documentElement.dataset.attempt = files?.[0].name
+      document.documentElement.dataset.shareText = text ?? ''
       throw new DOMException('Cancelled', 'AbortError')
     } })
   })
@@ -82,6 +83,10 @@ test('file sharing is explicit and the save button survives cancellation', async
   await expect(page.locator('html')).not.toHaveAttribute('data-attempt')
   await page.locator('#share').click()
   await expect(page.locator('html')).toHaveAttribute('data-attempt', /^punimochi-.*\.(mp4|webm|gif)$/)
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-share-text',
+    '画像をもちもちにしてみた！ #ぷにもち\nhttps://x.com/momijyu_/status/2137059912056471994',
+  )
   await expect(page.locator('#download')).toBeEnabled()
   await expect(page.locator('#exportStatus')).toBeEmpty()
 })

@@ -82,13 +82,18 @@
       <div id="scene">
         <div id="shadow"></div>
         <canvas id="toy" aria-label="ねこもち。指で押したり、2本指で伸ばしたりできます。" tabindex="0"></canvas>
-        <div id="hint"><svg><use href="#hand"/></svg>さわってみて！</div>
+        <div id="hint" hidden><svg><use href="#hand"/></svg>さわってみて！</div>
+      </div>
+      <div id="loading">
+        <span id="loadStatus" role="status">ねこもちを読み込み中…</span>
+        <button id="retry" hidden>もう一度読み込む</button>
       </div>
       <div id="timer" hidden><span class="dot"></span>録画中 <span id="count">5.0</span>秒</div>
     </section>
     <section class="actions" aria-label="操作">
-      <button id="reset"><svg><use href="#again"/></svg>リセット</button>
-      <button id="record" class="primary"><svg><use href="#camera"/></svg>録画する</button>
+      <button id="reset" disabled><svg><use href="#again"/></svg>リセット</button>
+      <button id="record" class="primary" disabled><svg><use href="#camera"/></svg>録画する</button>
+      <button id="lastRecording" aria-haspopup="dialog" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3Z"/></svg>前の録画</button>
       <button id="cancel" hidden><svg><use href="#cross"/></svg>破棄</button>
       <button id="stop" class="primary" hidden><span class="stop"></span>停止</button>
     </section>
@@ -102,7 +107,7 @@
       <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
       <li><b>揺れ・ツヤ・背景を調整</b><p>「？」の隣の設定ボタンから、ぷるぷる度と光の反射を変えられるよ。虹色のボタンで好きな背景色を選んで、「星と雲」をオフにすると無地になるよ。</p></li>
       <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
-      <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを確認して保存できるよ。</p></li>
+      <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを正方形で保存できるよ。プレビューを閉じても「前の録画」からもう一度見られるよ。</p></li>
     </ol>
     <button class="close primary wide">あそんでみる</button>
   </dialog>
@@ -119,6 +124,7 @@
   <dialog id="preview" aria-labelledby="previewTitle">
     <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
     <h2 id="previewTitle">プレビュー</h2>
+    <p id="interrupted" hidden>画面を切り替えたため録画を終了しました。</p>
     <div id="player">
       <video muted playsinline loop controls hidden></video>
       <img alt="録画したGIFのプレビュー" hidden>
@@ -135,7 +141,9 @@
     <p id="exportStatus" role="status" class="message"></p>
     <button id="copy">X用の投稿文をコピー</button>
     <textarea id="post" aria-label="投稿文" readonly hidden></textarea>
-    <p class="fine">共有する前に、画像の利用条件を確認してね。</p>
+    <p class="fine">共有前に画像の利用条件を確認してね。</p>
+    <p class="fine">残せる録画は1本だけ。次の録画やページの再読み込み・終了前に保存してね。</p>
+    <button id="forget">この録画を削除</button>
   </dialog>
   <div id="notice" role="status"></div>
   <script type="module" src="/src/main.ts"></script>

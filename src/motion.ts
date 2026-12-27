@@ -36,10 +36,17 @@ export class Motion {
   }
 
   source({ x, y }: Point) {
-    const column = Math.round(x * cells)
-    const row = Math.round(y * cells)
+    // Interpolate across the same triangles as the WebGL renderer, including
+    // between vertices where a second finger grabs an already stretched edge.
+    const column = Math.min(cells - 1, Math.floor(x * cells))
+    const row = Math.min(cells - 1, Math.floor(y * cells))
     const i = row * stride + column * 2
-    return { x: this.uv[i], y: this.uv[i + 1] }
+    const dx = x * cells - column, dy = y * cells - row
+    const { uv } = this
+    const blend = (k: number) => dx + dy <= 1
+      ? uv[k] * (1 - dx - dy) + uv[k + 2] * dx + uv[k + stride] * dy
+      : uv[k + stride + 2] * (dx + dy - 1) + uv[k + stride] * (1 - dx) + uv[k + 2] * (1 - dy)
+    return { x: blend(i), y: blend(i + 1) }
   }
 
   press(point: Point, id = -1) {
@@ -55,7 +62,7 @@ export class Motion {
 
   move(point: Point, id = -1) {
     const grip = this.grips.get(id)
-    if (!grip) return
+    if (!grip || (grip.point.x === point.x && grip.point.y === point.y)) return
     grip.point = point
     // Both fingers can send several moves in one display frame.
     this.dirty = true
@@ -110,8 +117,11 @@ export class Motion {
   }
 
   release(id?: number) {
+    if (id !== undefined && !this.holds(id)) return
+    // A quick flick may finish before requestAnimationFrame consumes its move.
+    if (this.dirty) this.step(1 / 120)
     if (id === undefined) this.grips.clear()
-    else if (!this.grips.delete(id)) return
+    else this.grips.delete(id)
     this.dirty = this.count > 0
     if (!this.dirty) this.goal.set(rest)
   }
@@ -126,7 +136,8 @@ export class Motion {
     const damping = this.count ? 56 : mochi.drag - offset * (offset < 0 ? 18 : 8.5)
     const stiffness = this.count ? 1500 : frequency ** 2
     const { coupling } = mochi
-    // Subdivide slow frames to keep spring integration stable.
+    // Catch up through 5 fps, bounding work after a long stall or tab switch.
+    seconds = Math.min(seconds, .2)
     const steps = Math.max(1, Math.ceil(seconds * 120))
     const dt = seconds / steps
     const { uv, goal, velocity } = this

@@ -9,7 +9,6 @@ import { backgroundSettings, paintBackground, skyReady, type Background } from '
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const stage = $('stage')
 const sky = $<HTMLCanvasElement>('sky')
-const canvas = $<HTMLCanvasElement>('toy')
 const scene = $('scene')
 const hint = $('hint')
 const images = $<HTMLDialogElement>('images')
@@ -17,9 +16,11 @@ const guide = $<HTMLDialogElement>('guide')
 const settings = $<HTMLButtonElement>('settings')
 const tuning = $('tuning')
 const file = $<HTMLInputElement>('file')
+const recordButton = $<HTMLButtonElement>('record')
 const motion = new Motion()
-const renderer = new Renderer(canvas, motion.uv)
-let picture: Picture
+const renderer = new Renderer($<HTMLCanvasElement>('toy'), motion.uv)
+const canvas = renderer.canvas
+let picture: Picture | undefined
 let pressedKey = ''
 let recording: Recording | undefined
 let limitTimer = 0
@@ -62,10 +63,14 @@ function reset() {
 }
 
 function replace(next: Picture) {
-  picture = next
   renderer.load(next)
+  picture = next
   reset()
   layout()
+  $('loading').hidden = true
+  recordButton.disabled = false
+  $<HTMLButtonElement>('reset').disabled = false
+  hint.hidden = false
   hint.classList.remove('dismiss')
   canvas.setAttribute('aria-label', (next.sample ? 'ねこもち' : '選んだ画像') + '。指で押したり、2本指で伸ばしたりできます。キーボードではスペースキーと矢印キーで操作できます。')
 }
@@ -74,7 +79,7 @@ let frame = 0
 let last = 0
 function tick(now: number) {
   frame = 0
-  const dt = Math.min(.05, Math.max(.001, (now - last) / 1000))
+  const dt = Math.max(.001, (now - last) / 1000)
   last = now
   if (motion.active) {
     motion.step(dt)
@@ -144,6 +149,7 @@ stage.addEventListener('pointermove', e => {
 })
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
   stage.addEventListener(event, e => {
+    if (event === 'pointerup' && motion.holds(e.pointerId)) motion.move(position(e), e.pointerId)
     motion.release(e.pointerId)
     if (!motion.count) stage.style.cursor = ''
   })
@@ -225,10 +231,11 @@ const restoreWobble = bindSlider('wobble', 'amount', value => { motion.wobble = 
   if (!picture || motion.count || recording || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   // Replay the same short pull for each setting so the rebound is easy to compare.
   motion.reset()
-  press({ x: .5, y: .5 })
+  motion.press({ x: .5, y: .5 })
   motion.move({ x: .5, y: .34 })
   motion.step(.05)
   motion.release()
+  animate()
 })
 $('restore').onclick = () => {
   background.restore()
@@ -238,7 +245,11 @@ $('restore').onclick = () => {
 
 $('reset').onclick = () => { reset(); notify('元の形に戻しました') }
 $('help').onclick = () => guide.showModal()
+let request = 0
 $('change').onclick = () => {
+  // The previous dialog's close event can arrive after this one opens.
+  // Invalidate old selections here and check images.open when decoding ends.
+  request++
   $('uploadStatus').textContent = ''
   images.showModal()
 }
@@ -253,31 +264,44 @@ for (const dialog of document.querySelectorAll('dialog')) {
   })
 }
 
-let request = 0
+// The initial sample is independent of the file dialog. Dismissing the
+// dialog cancels only a pending selection, never the initial sample.
+async function loadSample() {
+  $('retry').hidden = true
+  $('loadStatus').textContent = 'ねこもちを読み込み中…'
+  try {
+    const [sample] = await Promise.all([loadPicture(), skyReady])
+    if (!picture) replace(sample)
+  } catch {
+    if (picture) return
+    $('loadStatus').textContent = 'ねこもちを読み込めませんでした。'
+    $('retry').hidden = false
+  }
+}
+$('retry').onclick = loadSample
+void loadSample()
+
 async function changeImage(selected?: File) {
   const token = ++request
   $('uploadStatus').textContent = '読み込み中…'
   try {
     const [image] = await Promise.all([loadPicture(selected), skyReady])
-    if (token !== request) return
+    if (token !== request || !images.open) return
     replace(image)
     images.close()
   } catch (error) {
-    if (token !== request) return
+    if (token !== request || !images.open) return
     const message = error instanceof Error && !(error instanceof DOMException || error instanceof RangeError)
       ? error.message : '画像を読み込めませんでした。別のファイルで試してね。'
-    if (images.open) $('uploadStatus').textContent = message
-    else notify(message)
+    $('uploadStatus').textContent = message
   }
 }
-images.addEventListener('close', () => request++)
 $('choose').onclick = () => file.click()
 $('sample').onclick = () => changeImage()
 file.onchange = () => {
   if (file.files?.[0]) changeImage(file.files[0])
   file.value = ''
 }
-void changeImage()
 
 function recordingUI(on: boolean) {
   for (const id of ['reset', 'record']) $(id).hidden = on
@@ -296,20 +320,22 @@ function finish(discard = false) {
   clearTimeout(limitTimer)
   release()
   recordingUI(false)
+  recordButton.focus({ preventScroll: true })
   if (discard) {
     clip.dispose()
     notify('録画を破棄しました')
   } else {
-    preview(clip)
+    preview(clip, document.hidden)
   }
 }
 
-$('record').onclick = () => {
+recordButton.onclick = event => {
   if (!picture || recording) return
   recording = new Recording(picture, renderer.gloss, background.state)
   recording.capture(renderer, motion.uv, performance.now())
   $('count').textContent = (duration / 1000).toFixed(1)
   recordingUI(true)
+  if (event.detail === 0) canvas.focus({ preventScroll: true })
   limitTimer = window.setTimeout(() => finish(), duration)
   animate()
 }

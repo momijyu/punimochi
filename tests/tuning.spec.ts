@@ -103,3 +103,40 @@ test('menu fits narrow screens and can be adjusted by touch', async ({ page, has
     }
   }
 })
+
+test('flicks between paints retain their direction and converge at low frame rates', () => {
+  function flick(x: number, fps: number) {
+    const m = new Motion()
+    const center = {x: .5, y: .5}
+    m.press(center)
+    m.move({x, y: .5})
+    m.release()
+    m.step(1 / 60)
+    const u = m.source(center).x
+    let frames = 0
+    while (m.active && frames < fps * 3) {
+      m.step(1 / fps)
+      frames++
+    }
+    expect(m.active).toBe(false)
+    return {u, seconds: frames / fps}
+  }
+  const tap = flick(.5, 60)
+  const right = flick(.75, 60)
+  const left = flick(.25, 60)
+  // The mesh stores inverse texture coordinates.
+  expect(right.u).toBeLessThan(tap.u - .005)
+  expect(left.u).toBeGreaterThan(tap.u + .005)
+  expect(Math.abs(flick(.75, 10).seconds - right.seconds)).toBeLessThan(.15)
+})
+
+test('previewing settings does not dismiss the initial hint', async ({page}) => {
+  await page.goto('/')
+  await expect(page.locator('#record')).toBeEnabled()
+  await page.locator('#settings').click()
+  await page.locator('#restore').click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#hint')).toHaveCSS('opacity', '1')
+  await page.locator('#toy').press('ArrowRight')
+  await expect(page.locator('#hint')).toHaveClass('dismiss')
+})

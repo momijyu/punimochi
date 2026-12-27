@@ -26,7 +26,7 @@ export function backgroundSettings(onChange: (state: Background) => void) {
     button.style.backgroundColor = color
     button.style.color = color === '#000000' ? 'white' : 'var(--ink)'
     button.value = color
-    button.onclick = () => { update(color); save() }
+    button.onclick = () => { update(color); save('color') }
     palette.insertBefore(button, picker.parentElement)
     return button
   })
@@ -43,24 +43,25 @@ export function backgroundSettings(onChange: (state: Background) => void) {
     onChange(state)
   }
 
-  function save() {
+  function save(key: 'color' | 'decorations') {
     try {
-      localStorage.setItem('punimochi.color', state.color)
-      localStorage.setItem('punimochi.decorations', state.decorated ? 'on' : 'off')
+      const value = key === 'color' ? state.color : state.decorated ? 'on' : 'off'
+      localStorage.setItem('punimochi.' + key, value)
     } catch { /* Session only. */ }
   }
 
   decorations.checked = state.decorated
   picker.oninput = () => update(picker.value)
-  picker.onchange = () => { update(picker.value); save() }
-  decorations.onchange = () => { update(state.color); save() }
+  picker.onchange = () => { update(picker.value); save('color') }
+  decorations.onchange = () => { update(state.color); save('decorations') }
   update(state.color)
   return {
     state,
     restore() {
       decorations.checked = true
       update(lavender)
-      save()
+      save('color')
+      save('decorations')
     },
   }
 }

@@ -48,7 +48,8 @@ function validate(buffer: ArrayBuffer) {
       height = data.getUint32(start + 4)
     } else if (!png && kind === 'VP8X' && length >= 10) {
       width = 1 + (data.getUint32(start + 4, true) & 0xffffff)
-      height = 1 + (data.getUint32(start + 6) >>> 8)
+      // The height occupies bytes 7–9. Drop the last width byte after reading LE.
+      height = 1 + (data.getUint32(start + 6, true) >>> 8)
     } else if (!png && kind === 'VP8L' && length >= 5) {
       const bits = data.getUint32(start + 1, true)
       width = (bits & 0x3fff) + 1
@@ -66,8 +67,50 @@ function validate(buffer: ArrayBuffer) {
   return png ? 'image/png' : 'image/webp'
 }
 
+const fit = (width: number, height: number) => Math.min(.68 / width, .55 / height)
+
+// Inspect original pixels before scaling, in tiles so even a 16 MP image
+// doesn't need a second full-size canvas. Preserve ordinary intentional padding.
+function artworkBounds(img: HTMLImageElement) {
+  const width = img.naturalWidth, height = img.naturalHeight
+  const full = { x: 0, y: 0, width, height }
+  const tile = Math.min(1024, Math.max(width, height))
+  const ctx = surface(tile, true)
+  let left = width, top = height, right = 0, bottom = 0
+  let transparent = false
+  for (let y = 0; y < height; y += tile) {
+    for (let x = 0; x < width; x += tile) {
+      const w = Math.min(tile, width - x), h = Math.min(tile, height - y)
+      ctx.clearRect(0, 0, w, h)
+      ctx.drawImage(img, x, y, w, h, 0, 0, w, h)
+      const { data } = ctx.getImageData(0, 0, w, h)
+      for (let j = 0, k = 3; j < h; j++) {
+        let first = w, last = -1
+        for (let i = 0; i < w; i++, k += 4) {
+          if (data[k] < 255) transparent = true
+          if (data[k] === 0) continue
+          if (first === w) first = i
+          last = i
+        }
+        if (last < 0) continue
+        left = Math.min(left, x + first)
+        right = Math.max(right, x + last + 1)
+        top = Math.min(top, y + j)
+        bottom = Math.max(bottom, y + j + 1)
+      }
+      // More pixels can only expand the bounds. Stop once we know no zoom is needed.
+      if (transparent && right > left && fit(right - left, bottom - top) <= 2 * fit(width, height)) return full
+    }
+  }
+  if (!right) throw new Error('画像全体が透明です。絵が入った画像を選んでね。')
+  if (!transparent) throw new Error('透明な部分がありません。背景を透過した画像を選んでね。')
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+let sampleAttempt = 0
 export async function loadPicture(file?: File): Promise<Picture> {
-  let url = '/nekomochi.svg'
+  // WebKit can reuse a failed image request even after connectivity returns.
+  let url = '/nekomochi.svg' + (sampleAttempt ? '?retry=' + sampleAttempt : '')
   if (file) {
     if (file.size > maxBytes) throw new Error('ファイルが大きすぎます。10 MB以下の画像を選んでね。')
     const type = validate(await file.arrayBuffer())
@@ -77,29 +120,27 @@ export async function loadPicture(file?: File): Promise<Picture> {
   img.src = url
   try {
     await img.decode()
-    const scale = Math.min(.68 / img.naturalWidth, .55 / img.naturalHeight)
-    const width = img.naturalWidth * scale
-    const height = img.naturalHeight * scale
+    const src = file ? artworkBounds(img) : { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }
+    const scale = fit(src.width, src.height)
+    const width = src.width * scale
+    const height = src.height * scale
     const ctx = surface(textureSize)
     const w = Math.max(1, Math.round(width * textureSize))
     const h = Math.max(1, Math.round(height * textureSize))
     const x = Math.floor((textureSize - w) / 2)
     const y = Math.floor((textureSize - h) / 2)
     ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(img, x, y, w, h)
-    const { data } = ctx.getImageData(x, y, w, h)
-    let transparent = false, visible = false
-    for (let i = 3; i < data.length; i += 4) {
-      if (data[i] < 255) transparent = true
-      if (data[i] > 0) visible = true
-      if (transparent && visible) break
-    }
-    if (!visible) throw new Error('画像全体が透明です。絵が入った画像を選んでね。')
-    if (!transparent) throw new Error('透明な部分がありません。背景を透過した画像を選んでね。')
+    ctx.drawImage(img, src.x, src.y, src.width, src.height, x, y, w, h)
     const hitMap = surface(maskSize)
     hitMap.drawImage(ctx.canvas, 0, 0, maskSize, maskSize)
     const alpha = hitMap.getImageData(0, 0, maskSize, maskSize).data
+    if (!alpha.some((value, i) => i % 4 === 3 && value > 0)) {
+      throw new Error('絵が小さすぎてつかめません。余白を減らした画像で試してね。')
+    }
     return { pixels: ctx.canvas, alpha, light: lightMap(alpha), width, height, sample: !file }
+  } catch (error) {
+    if (!file) sampleAttempt++
+    throw error
   } finally {
     if (file) URL.revokeObjectURL(url)
   }

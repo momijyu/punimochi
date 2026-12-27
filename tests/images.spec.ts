@@ -46,6 +46,40 @@ test('transparent PNG, WebP and return to the sample', async ({page}) => {
   expect(requests).toEqual([])
 })
 
+test('accepts an extended WebP with alpha but rejects an animated WebP', async ({page}) => {
+  // A canvas-encoded 64×64 VP8X + ALPH + VP8 file, not the VP8L path above.
+  const file = page.locator('#file')
+  await file.setInputFiles('tests/fixtures/alpha-64x64.webp')
+  await expect(page.locator('#images')).toBeHidden()
+  await expect(page.locator('#toy')).toHaveAttribute('aria-label', /選んだ画像/)
+  await page.locator('#change').click()
+  await file.setInputFiles('tests/fixtures/animated.webp')
+  await expect(page.locator('#uploadStatus')).toContainText('アニメーション')
+  await expect(page.locator('#toy')).toHaveAttribute('aria-label', /選んだ画像/)
+})
+
+test('large transparent margins are fitted to the artwork and the result can be grabbed', async ({page}) => {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 2048
+    // Off-centre and straddling the tile boundary.
+    canvas.getContext('2d')!.fillRect(960, 1300, 128, 128)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await page.locator('#file').setInputFiles({name: 'margin.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64')})
+  await expect(page.locator('#images')).toBeHidden()
+  const toy = page.locator('canvas#toy')
+  const samples = await toy.evaluate(canvas => {
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.drawImage(canvas, 0, 0, 100, 100)
+    return [15, 30, 50, 70, 85].map(x => ctx.getImageData(x, 50, 1, 1).data[3])
+  })
+  expect(samples).toEqual([0, 255, 255, 255, 0])
+  const box = (await toy.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.locator('#hint')).toHaveClass('dismiss')
+})
+
 test('invalid or oversized images give an explanation and keep the current image', async ({page}) => {
   const animated = await png(page)
   animated.write('acTL', 37)

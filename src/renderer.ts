@@ -179,16 +179,28 @@ export class Renderer {
   private readonly gl: WebGLRenderingContext | null
 
   constructor(readonly canvas: HTMLCanvasElement, current: Float32Array, cpuOnly = false) {
-    const gl = this.gl = cpuOnly ? null : canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true, depth: false })
-    this.painter = gl ? webGL(gl) : software(canvas.getContext('2d', { willReadFrequently: true })!)
+    const gl = cpuOnly ? null : canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true, depth: false })
     if (gl) {
-      canvas.addEventListener('webglcontextlost', event => event.preventDefault())
-      canvas.addEventListener('webglcontextrestored', () => {
+      try {
         this.painter = webGL(gl)
-        this.load(this.picture)
-        this.paint(current)
-      })
+        this.gl = gl
+        canvas.addEventListener('webglcontextlost', event => event.preventDefault())
+        canvas.addEventListener('webglcontextrestored', () => {
+          this.painter = webGL(gl)
+          if (this.picture) {
+            this.load(this.picture)
+            this.paint(current)
+          }
+        })
+        return
+      } catch {
+        // A canvas that has acquired WebGL cannot switch to a 2D context.
+        this.canvas = canvas.cloneNode(false) as HTMLCanvasElement
+        canvas.replaceWith(this.canvas)
+      }
     }
+    this.gl = null
+    this.painter = software(this.canvas.getContext('2d', { willReadFrequently: true })!)
   }
 
   load(picture: Picture) {

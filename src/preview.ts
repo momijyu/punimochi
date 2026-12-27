@@ -11,17 +11,56 @@ const copy = dialog.querySelector<HTMLButtonElement>('#copy')!
 const post = dialog.querySelector('textarea')!
 const movie = dialog.querySelector<HTMLButtonElement>('#movie')!
 const gif = dialog.querySelector<HTMLButtonElement>('#gif')!
+const reopen = document.querySelector<HTMLButtonElement>('#lastRecording')!
+const forget = dialog.querySelector<HTMLButtonElement>('#forget')!
 
-export function preview(clip: Recording) {
+type LastRecording = {
+  clip: Recording
+  movie: Promise<Blob | null>
+  filename: string
+  interrupted: boolean
+  gifFile?: File
+  preferGif?: boolean
+}
+
+let last: LastRecording | undefined
+let releasePreview: (() => void) | undefined
+
+// A fast reopen can precede the previous dialog's queued close event.
+// Release the old view before opening another, never while the new one is open.
+dialog.addEventListener('close', () => {
+  if (!dialog.open) releasePreview?.()
+})
+
+export function preview(clip: Recording, interrupted: boolean) {
+  last?.clip.dispose()
+  last = { clip, movie: clip.stop(), filename: 'punimochi-' + Date.now(), interrupted }
+  reopen.hidden = false
+  openPreview(last)
+}
+
+reopen.onclick = () => { if (last) openPreview(last) }
+forget.onclick = () => {
+  if (!last || !window.confirm('この録画を削除しますか？ 元に戻せません。')) return
+  last.clip.dispose()
+  last = undefined
+  reopen.hidden = true
+  dialog.close()
+  document.getElementById('record')?.focus({ preventScroll: true })
+}
+
+function openPreview(saved: LastRecording) {
+  releasePreview?.()
+  const { clip, filename } = saved
   let movieURL = '', gifURL = ''
-  let movieFile: File | undefined, gifFile: File | undefined
+  let movieFile: File | undefined
   let selected: File | undefined
   let closed = false
-  const filename = 'punimochi-' + Date.now()
   const text = '画像をもちもちにしてみた！ #punimochi'
   const url = location.origin + location.pathname
   post.value = text + (location.protocol === 'https:' ? '\n' + url : '')
   post.hidden = true
+  dialog.querySelector<HTMLElement>('#interrupted')!.hidden = !saved.interrupted
   message.textContent = ''
   movie.hidden = true
   gif.hidden = false
@@ -38,6 +77,7 @@ export function preview(clip: Recording) {
 
   function select(file: File) {
     const isVideo = file === movieFile
+    saved.preferGif = !isVideo
     selected = file
     message.textContent = ''
     progress.hidden = true
@@ -52,29 +92,33 @@ export function preview(clip: Recording) {
   }
 
   async function showGif() {
-    if (gifFile) return select(gifFile)
     video.pause()
     video.hidden = true
     pending('GIFを作成中…')
     try {
-      const result = await clip.gif(value => {
-        progress.textContent = 'GIFを作成中… ' + value + '%'
-      })
-      if (closed) return
-      gifFile = new File([result], filename + '.gif', { type: result.type })
-      image.src = gifURL = URL.createObjectURL(gifFile)
-      select(gifFile)
+      if (!saved.gifFile) {
+        const result = await clip.gif(value => {
+          progress.textContent = 'GIFを作成中… ' + value + '%'
+        })
+        if (closed) return
+        saved.gifFile = new File([result], filename + '.gif', { type: result.type })
+      }
+      if (!gifURL) image.src = gifURL = URL.createObjectURL(saved.gifFile)
+      select(saved.gifFile)
     } catch {
       if (closed) return
       if (movieFile) select(movieFile)
-      else progress.textContent = 'もう一度録画してみてね。'
-      message.textContent = 'GIFを作成できませんでした。'
+      else {
+        gif.disabled = false
+        progress.textContent = '「GIF」を押すともう一度試せます。'
+      }
+      message.textContent = 'GIFを作成できませんでした。録画は残っています。'
     }
   }
 
   pending('録画を準備中…')
   dialog.showModal()
-  void clip.stop().then(blob => {
+  void saved.movie.then(blob => {
     if (closed) return
     if (!blob || !video.canPlayType(blob.type)) return showGif()
     const ext = blob.type === 'video/mp4' ? 'mp4' : 'webm'
@@ -88,7 +132,8 @@ export function preview(clip: Recording) {
       if (!gif.disabled) void showGif()
     }
     video.src = movieURL = URL.createObjectURL(movieFile)
-    select(movieFile)
+    if (saved.preferGif) void showGif()
+    else select(movieFile)
   })
 
   movie.onclick = () => { if (movieFile) select(movieFile) }
@@ -126,7 +171,7 @@ export function preview(clip: Recording) {
       message.textContent = '下の投稿文を選択してコピーしてね。'
     }
   }
-  dialog.onclose = () => {
+  releasePreview = () => {
     closed = true
     video.onerror = null
     video.pause()
@@ -135,8 +180,8 @@ export function preview(clip: Recording) {
     image.removeAttribute('src')
     if (movieURL) URL.revokeObjectURL(movieURL)
     if (gifURL) URL.revokeObjectURL(gifURL)
-    clip.dispose()
+    clip.cancelGif()
     movie.onclick = gif.onclick = download.onclick = share.onclick = copy.onclick = null
-    dialog.onclose = null
+    releasePreview = undefined
   }
 }

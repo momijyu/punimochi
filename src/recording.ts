@@ -54,37 +54,50 @@ function videoCapture() {
 export class Recording {
   private readonly background: HTMLCanvasElement
   private video = videoCapture()
-  private start = performance.now()
+  private readonly start: number
   private lastVideo = -Infinity
   // Retain mesh snapshots instead of uncompressed images for the GIF fallback.
   private frames: { time: number; uv: Float32Array }[] = []
   private elapsed = 0
-  private worker?: Worker
+  private abortGif?: () => void
 
   constructor(private picture: Picture, private gloss: number, settings: Background) {
     this.background = captureBackground(settings, picture)
+    this.start = performance.now()
   }
 
   capture(renderer: Renderer, uv: Float32Array, now: number) {
-    const time = this.elapsed = Math.max(0, Math.min(duration, now - this.start))
+    const time = this.elapsed = Math.max(this.elapsed, Math.min(duration, now - this.start))
     if (this.video && time - this.lastVideo >= 30) {
       renderer.composite(this.video.target, this.background)
       this.lastVideo = time
     }
-    if (time >= this.frames.length * gifInterval) this.frames.push({ time, uv: uv.slice() })
+    // Never catch up missed frames in a burst after a slow render.
+    const last = this.frames.at(-1)
+    if (!last || time - last.time >= gifInterval) {
+      this.frames.push({ time: last ? time : 0, uv: uv.slice() })
+    }
     return duration - time
   }
 
   async stop() {
+    // The stop timer can fire between two paints. Hold the last frame up
+    // to the actual stop time and merge a too-short tail with its predecessor.
+    this.elapsed = Math.max(this.elapsed, Math.min(duration, performance.now() - this.start))
+    if (this.frames.length > 1 && this.elapsed - this.frames.at(-1)!.time < 30) this.frames.pop()
     const result = this.video?.stop()
     this.video = undefined
     return result ? await result : null
   }
 
   dispose() {
-    this.worker?.terminate()
+    this.cancelGif()
     this.frames = []
-    void this.stop()
+    if (this.video) void this.stop()
+  }
+
+  cancelGif() {
+    this.abortGif?.()
   }
 
   gif(progress: (percent: number) => void): Promise<Blob> {
@@ -94,14 +107,19 @@ export class Recording {
     replay.gloss = this.gloss
     replay.resize(size)
     replay.load(this.picture)
-    const worker = this.worker = new Worker(new URL('./gif.worker.ts', import.meta.url), { type: 'module' })
+    const worker = new Worker(new URL('./gif.worker.ts', import.meta.url), { type: 'module' })
     return new Promise((resolve, reject) => {
       let i = 0
-      const fail = () => { worker.terminate(); reject(new Error('GIFを作成できませんでした。')) }
-      function finish(blob: Blob) {
+      let timer: number
+      const cleanup = () => {
+        clearTimeout(timer)
+        worker.onmessage = worker.onerror = null
+        worker.removeEventListener('messageerror', fail)
         worker.terminate()
-        resolve(blob)
+        this.abortGif = undefined
       }
+      const fail = () => { cleanup(); reject(new Error('GIFを作成できませんでした。')) }
+      this.abortGif = fail
       // Send one frame at a time to keep peak memory bounded on phones.
       const send = () => {
         try {
@@ -113,12 +131,19 @@ export class Recording {
           replay.paint(uv)
           replay.composite(output, this.background)
           const frame = output.getImageData(0, 0, size, size)
+          timer = window.setTimeout(fail, 10000)
           worker.postMessage({ frame, delay, last: ++i === this.frames.length }, [frame.data.buffer])
           progress(Math.floor(i / this.frames.length * 100))
         } catch { fail() }
       }
       worker.onerror = fail
-      worker.onmessage = ({ data }) => data ? finish(data) : send()
+      worker.addEventListener('messageerror', fail)
+      worker.onmessage = ({ data }) => {
+        clearTimeout(timer)
+        if (!data) return send()
+        cleanup()
+        resolve(data)
+      }
       send()
     })
   }

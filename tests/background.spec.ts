@@ -114,3 +114,16 @@ test('movie and GIF share the chosen background with or without decorations', as
     await page.locator('#preview .close').click()
   }
 })
+
+test('changing decorations in a second tab keeps the color saved in the first', async ({page, context}) => {
+  const second = await context.newPage()
+  await second.goto('/')
+  await second.locator('#settings').click()
+  await page.getByRole('button', {name: '水色'}).click()
+  await second.getByRole('switch', {name: '星と雲'}).click()
+  await second.close()
+  await page.reload()
+  await page.locator('#settings').click()
+  await expect(page.locator('#colorName')).toHaveText('水色')
+  await expect(page.locator('#decorations')).not.toBeChecked()
+})

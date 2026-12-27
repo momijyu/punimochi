@@ -4,6 +4,7 @@ import { Motion, type Point } from './motion'
 import { Renderer } from './renderer'
 import { Recording, duration } from './recording'
 import { preview } from './preview'
+import { soundSettings } from './sound'
 import { backgroundSettings, paintBackground, skyReady, type Background } from './background'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -45,6 +46,7 @@ function showBackground(state: Background) {
 }
 
 const background = backgroundSettings(showBackground)
+const sound = soundSettings($<HTMLInputElement>('sound'), notify)
 function layout() {
   showBackground(background.state)
   if (!picture) return
@@ -122,6 +124,7 @@ function press(point: Point, id?: number) {
   hint.classList.add('dismiss')
   motion.press(point, id)
   animate()
+  sound.press(recording?.soundOutput)
 }
 
 function release() {
@@ -149,7 +152,10 @@ stage.addEventListener('pointermove', e => {
 })
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
   stage.addEventListener(event, e => {
-    if (event === 'pointerup' && motion.holds(e.pointerId)) motion.move(position(e), e.pointerId)
+    if (event === 'pointerup' && motion.holds(e.pointerId)) {
+      motion.move(position(e), e.pointerId)
+      sound.bounce(motion.pullDistance(e.pointerId), motion.wobble, recording?.soundOutput)
+    }
     motion.release(e.pointerId)
     if (!motion.count) stage.style.cursor = ''
   })
@@ -170,7 +176,11 @@ canvas.addEventListener('keydown', e => {
   const [dx, dy] = keys[e.code]
   motion.move({ x: .5 + dx, y: .5 + dy })
 })
-canvas.addEventListener('keyup', e => { if (pressedKey === e.code) release() })
+canvas.addEventListener('keyup', e => {
+  if (!pressedKey || pressedKey !== e.code) return
+  sound.bounce(motion.pullDistance(), motion.wobble, recording?.soundOutput)
+  release()
+})
 canvas.addEventListener('blur', () => { if (pressedKey) release() })
 
 function showSettings(open: boolean) {
@@ -238,6 +248,7 @@ const restoreWobble = bindSlider('wobble', 'amount', value => { motion.wobble = 
   animate()
 })
 $('restore').onclick = () => {
+  sound.restore()
   background.restore()
   restoreGloss()
   restoreWobble()
@@ -331,7 +342,9 @@ function finish(discard = false) {
 
 recordButton.onclick = event => {
   if (!picture || recording) return
-  recording = new Recording(picture, renderer.gloss, background.state)
+  const audio = sound.context()
+  recording = new Recording(picture, renderer.gloss, background.state, audio)
+  if (audio && !recording.hasSound) notify('この環境では録画は無音になります。')
   recording.capture(renderer, motion.uv, performance.now())
   $('count').textContent = (duration / 1000).toFixed(1)
   recordingUI(true)
@@ -342,5 +355,5 @@ recordButton.onclick = event => {
 $('cancel').onclick = () => finish(true)
 $('stop').onclick = () => finish()
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { release(); finish() }
+  if (document.hidden) { release(); finish(); sound.quiet() }
 })

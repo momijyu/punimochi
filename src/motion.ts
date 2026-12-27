@@ -27,6 +27,12 @@ export class Motion {
   get ids() { return this.grips.keys() }
   holds(id: number) { return this.grips.has(id) }
 
+  pullDistance(id = -1) {
+    const grip = this.grips.get(id)
+    if (!grip) return 0
+    return Math.hypot(grip.point.x - grip.anchor.x, grip.point.y - grip.anchor.y)
+  }
+
   reset() {
     this.grips.clear()
     this.dirty = this.active = false

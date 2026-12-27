@@ -13,6 +13,7 @@ const movie = dialog.querySelector<HTMLButtonElement>('#movie')!
 const gif = dialog.querySelector<HTMLButtonElement>('#gif')!
 const reopen = document.querySelector<HTMLButtonElement>('#lastRecording')!
 const forget = dialog.querySelector<HTMLButtonElement>('#forget')!
+const sound = document.querySelector<HTMLInputElement>('#sound')!
 
 type LastRecording = {
   clip: Recording
@@ -30,6 +31,9 @@ let releasePreview: (() => void) | undefined
 // Release the old view before opening another, never while the new one is open.
 dialog.addEventListener('close', () => {
   if (!dialog.open) releasePreview?.()
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) video.pause()
 })
 
 export function preview(clip: Recording, interrupted: boolean) {
@@ -87,7 +91,7 @@ function openPreview(saved: LastRecording) {
     movie.setAttribute('aria-pressed', String(isVideo))
     gif.setAttribute('aria-pressed', String(!isVideo))
     share.hidden = !navigator.canShare?.({ files: [file] })
-    if (isVideo) void video.play().catch(() => { /* Native controls allow manual playback. */ })
+    if (isVideo && !document.hidden) void video.play().catch(() => { /* Native controls allow manual playback. */ })
     else video.pause()
   }
 
@@ -131,6 +135,7 @@ function openPreview(saved: LastRecording) {
       movie.hidden = true
       if (!gif.disabled) void showGif()
     }
+    video.muted = !clip.hasSound || !sound.checked
     video.src = movieURL = URL.createObjectURL(movieFile)
     if (saved.preferGif) void showGif()
     else select(movieFile)

@@ -46,10 +46,10 @@
       <h1><img src="/icon.svg" alt="">punimochi</h1>
       <div class="tools">
         <button id="help" aria-label="あそびかた" title="あそびかた" aria-haspopup="dialog">?</button>
-        <button id="settings" aria-label="ぷるぷる・光・背景の設定" title="ぷるぷる・光・背景の設定" aria-expanded="false" aria-controls="tuning">
+        <button id="settings" aria-label="ぷるぷる・光・効果音・背景の設定" title="ぷるぷる・光・効果音・背景の設定" aria-expanded="false" aria-controls="tuning">
           <svg aria-hidden="true"><use href="#sliders"/><use href="#cross"/></svg>
         </button>
-        <section id="tuning" aria-label="ぷるぷる・光・背景の設定" hidden>
+        <section id="tuning" aria-label="ぷるぷる・光・効果音・背景の設定" hidden>
           <div class="tuning-head">
             <label for="wobble">ぷるぷる度</label>
             <output id="amount" for="wobble">50</output>
@@ -60,6 +60,14 @@
           <div class="tuning-head">
             <label for="gloss">光の反射</label>
             <output id="shine" for="gloss">70</output>
+            <label class="toggle sound-toggle">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+                <path d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+                <path d="m16 10 5 5m0-5-5 5"/>
+              </svg>
+              効果音<input id="sound" type="checkbox" role="switch" autocomplete="off">
+            </label>
           </div>
           <input id="gloss" type="range" min="0" max="100" step="1" value="70">
           <div class="levels" aria-hidden="true"><span>なし</span><span>つやつや</span></div>
@@ -105,9 +113,9 @@
     <h2 id="guideTitle">あそびかた</h2>
     <ol>
       <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
-      <li><b>揺れ・ツヤ・背景を調整</b><p>「？」の隣の設定ボタンから、ぷるぷる度と光の反射を変えられるよ。虹色のボタンで好きな背景色を選んで、「星と雲」をオフにすると無地になるよ。</p></li>
+      <li><b>揺れ・ツヤ・音・背景を調整</b><p>「？」の隣の設定で「効果音」をオンにすると、押したり離したりするたびに音が鳴るよ。ぷるぷる度や光の反射、背景色も変えられるよ。「星と雲」をオフにすると無地になるよ。</p></li>
       <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
-      <li><b>お気に入りの動きを録画</b><p>「録画する」を押すとすぐにスタート。最長5秒の動きを正方形で保存できるよ。プレビューを閉じても「前の録画」からもう一度見られるよ。</p></li>
+      <li><b>お気に入りの動きを録画</b><p>「録画する」ですぐにスタート。最長5秒の動きを正方形で保存できるよ。効果音をオンにすると動画にも音が入るよ。GIFはいつも無音だよ。閉じたら「前の録画」からもう一度見てね。</p></li>
     </ol>
     <button class="close primary wide">あそんでみる</button>
   </dialog>

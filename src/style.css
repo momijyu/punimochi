@@ -192,7 +192,11 @@ button:enabled:active {
   min-height: inherit;
   cursor: pointer;
 }
-#decorations {
+.sound-toggle { min-height: 32px }
+.sound-toggle svg { width: 1.28em; height: 1.28em; margin-right: -2px }
+.sound-toggle:has(:checked) path:last-child,
+.sound-toggle:not(:has(:checked)) path:nth-child(2) { display: none }
+.toggle input {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
@@ -204,7 +208,7 @@ button:enabled:active {
   margin: 0;
   padding: 1px;
 }
-#decorations::before {
+.toggle input::before {
   content: "";
   display: block;
   box-sizing: border-box;
@@ -215,8 +219,8 @@ button:enabled:active {
   border-radius: 50%;
   transition: transform .15s;
 }
-#decorations:checked { background: var(--pink) }
-#decorations:checked::before { transform: translateX(16px) }
+.toggle input:checked { background: var(--pink) }
+.toggle input:checked::before { transform: translateX(16px) }
 #palette {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -539,7 +543,7 @@ textarea { width: 100%; font: inherit; font-size: 13px }
   .levels + .tuning-head { margin-top: 2px }
   .tuning-head { gap: 5px; font-size: 14px }
   #tuning output { font-size: 15px; min-width: 35px }
-  #restore, .background-head { min-height: 28px }
+  #restore, .background-head, .sound-toggle { min-height: 28px }
   #restore, #colorName, .toggle { font-size: 11px }
   #palette { height: 32px }
   .actions { flex-direction: column; justify-content: center; align-items: stretch; margin: 0; gap: 16px }

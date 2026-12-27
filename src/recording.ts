@@ -4,11 +4,14 @@ import { captureBackground, type Background } from './background'
 
 export const duration = 5000
 const gifInterval = 80
-const videoTypes = [
-  'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'
-]
 
-function videoCapture() {
+type VideoCapture = {
+  target: CanvasRenderingContext2D
+  output?: MediaStreamAudioDestinationNode
+  stop(): Promise<Blob | null>
+}
+
+function videoCapture(audio?: AudioContext): VideoCapture | undefined {
   if (!window.MediaRecorder?.isTypeSupported || !HTMLCanvasElement.prototype.captureStream) return
   const target = surface(720)
   let stream: MediaStream
@@ -18,7 +21,38 @@ function videoCapture() {
     return
   }
 
-  const close = () => stream.getTracks().forEach(track => track.stop())
+  // Only the toy's synthesized sounds reach this track. No microphone input.
+  let output: MediaStreamAudioDestinationNode | undefined
+  let silence: ConstantSourceNode | undefined
+  if (audio) {
+    try {
+      output = audio.createMediaStreamDestination()
+      // Keep the audio clock running between taps. A disconnected destination
+      // can collapse silent gaps and even shorten the video in WebKit.
+      const source = audio.createConstantSource()
+      source.offset.value = 0
+      source.connect(output)
+      source.start()
+      silence = source
+      stream.addTrack(output.stream.getAudioTracks()[0])
+    } catch {
+      silence?.stop()
+      output?.stream.getTracks().forEach(track => track.stop())
+      silence = undefined
+      output = undefined
+    }
+  }
+  const close = () => {
+    silence?.stop()
+    silence?.disconnect()
+    silence = undefined
+    stream.getTracks().forEach(track => track.stop())
+  }
+  const opus = output ? ',opus' : ''
+  const videoTypes = [
+    'video/mp4;codecs=avc1.42E01E' + (output ? ',mp4a.40.2' : ''), 'video/mp4',
+    'video/webm;codecs=vp9' + opus, 'video/webm;codecs=vp8' + opus, 'video/webm',
+  ]
   for (const mimeType of videoTypes) {
     if (!MediaRecorder.isTypeSupported(mimeType)) continue
     try {
@@ -35,7 +69,7 @@ function videoCapture() {
       })
       recorder.start()
       return {
-        target,
+        target, output,
         stop() {
           if (recorder.state !== 'inactive') recorder.stop()
           return Promise.race([result, new Promise<null>(resolve => {
@@ -49,11 +83,14 @@ function videoCapture() {
     }
   }
   close()
+  if (output) return videoCapture()
 }
 
 export class Recording {
   private readonly background: HTMLCanvasElement
-  private video = videoCapture()
+  private video?: VideoCapture
+  readonly hasSound: boolean
+  get soundOutput() { return this.video?.output }
   private readonly start: number
   private lastVideo = -Infinity
   // Retain mesh snapshots instead of uncompressed images for the GIF fallback.
@@ -61,8 +98,10 @@ export class Recording {
   private elapsed = 0
   private abortGif?: () => void
 
-  constructor(private picture: Picture, private gloss: number, settings: Background) {
+  constructor(private picture: Picture, private gloss: number, settings: Background, audio?: AudioContext) {
     this.background = captureBackground(settings, picture)
+    this.video = videoCapture(audio)
+    this.hasSound = !!this.soundOutput
     this.start = performance.now()
   }
 

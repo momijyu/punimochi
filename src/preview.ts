@@ -59,9 +59,9 @@ function openPreview(saved: LastRecording) {
   let movieFile: File | undefined
   let selected: File | undefined
   let closed = false
-  const text = '画像をもちもちにしてみた！ #ぷにもち'
+  const text = '画像をもちもちにしてみた！\n#ぷにもち'
   const postUrl = 'https://x.com/momijyu_/status/2137059912056471994'
-  const postText = text + '\n' + postUrl
+  const postText = text + '\n\n' + postUrl
   postX.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(postText)
   dialog.querySelector<HTMLElement>('#interrupted')!.hidden = !saved.interrupted
   message.textContent = ''

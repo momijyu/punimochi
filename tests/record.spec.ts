@@ -49,7 +49,7 @@ test('preview, save movie and animated GIF, and close', async ({ page }, info) =
   const postX = page.locator('#postX')
   await expect(postX).toHaveText(/Xで投稿する/)
   const href = await postX.getAttribute('href')
-  expect(href).toBe('https://x.com/intent/tweet?text=' + encodeURIComponent('画像をもちもちにしてみた！ #ぷにもち\nhttps://x.com/momijyu_/status/2137059912056471994'))
+  expect(href).toBe('https://x.com/intent/tweet?text=' + encodeURIComponent('画像をもちもちにしてみた！\n#ぷにもち\n\nhttps://x.com/momijyu_/status/2137059912056471994'))
   await page.locator('#preview .close').click()
   await expect(page.locator('#preview')).toBeHidden()
   await expect(page.locator('#change')).toBeEnabled()
@@ -87,7 +87,7 @@ test('file sharing is explicit and the save button survives cancellation', async
   await expect(page.locator('html')).toHaveAttribute('data-attempt', /^punimochi-.*\.(mp4|webm|gif)$/)
   await expect(page.locator('html')).toHaveAttribute(
     'data-share-text',
-    '画像をもちもちにしてみた！ #ぷにもち\nhttps://x.com/momijyu_/status/2137059912056471994',
+    '画像をもちもちにしてみた！\n#ぷにもち\n\nhttps://x.com/momijyu_/status/2137059912056471994',
   )
   await expect(page.locator('#download')).toBeEnabled()
   await expect(page.locator('#exportStatus')).toBeEmpty()

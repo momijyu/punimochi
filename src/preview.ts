@@ -7,8 +7,7 @@ const message = dialog.querySelector<HTMLElement>('#exportStatus')!
 const progress = dialog.querySelector<HTMLElement>('#processing')!
 const download = dialog.querySelector<HTMLButtonElement>('#download')!
 const share = dialog.querySelector<HTMLButtonElement>('#share')!
-const copy = dialog.querySelector<HTMLButtonElement>('#copy')!
-const post = dialog.querySelector('textarea')!
+const postX = dialog.querySelector<HTMLAnchorElement>('#postX')!
 const movie = dialog.querySelector<HTMLButtonElement>('#movie')!
 const gif = dialog.querySelector<HTMLButtonElement>('#gif')!
 const reopen = document.querySelector<HTMLButtonElement>('#lastRecording')!
@@ -62,8 +61,8 @@ function openPreview(saved: LastRecording) {
   let closed = false
   const text = '画像をもちもちにしてみた！ #ぷにもち'
   const postUrl = 'https://x.com/momijyu_/status/2137059912056471994'
-  post.value = text + '\n' + postUrl
-  post.hidden = true
+  const postText = text + '\n' + postUrl
+  postX.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(postText)
   dialog.querySelector<HTMLElement>('#interrupted')!.hidden = !saved.interrupted
   message.textContent = ''
   movie.hidden = true
@@ -153,27 +152,16 @@ function openPreview(saved: LastRecording) {
     document.body.append(link)
     link.click()
     link.remove()
-    message.textContent = '保存先を確認してね。Xには保存したファイルを添付できます。'
+    message.textContent = '保存しました！「Xで投稿する」からファイルを添付してね。'
   }
   share.onclick = async () => {
     if (!selected) return
     try {
-      await navigator.share({ files: [selected], text: post.value })
+      await navigator.share({ files: [selected], text: postText })
     } catch (error) {
       if (!closed && !(error instanceof DOMException && error.name === 'AbortError')) {
-        message.textContent = '共有できませんでした。保存してから投稿してね。'
+        message.textContent = '共有できませんでした。保存してから「Xで投稿する」を試してね。'
       }
-    }
-  }
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(post.value)
-      if (!closed) message.textContent = '投稿文をコピーしました。'
-    } catch {
-      if (closed) return
-      post.hidden = false
-      post.select()
-      message.textContent = '下の投稿文を選択してコピーしてね。'
     }
   }
   releasePreview = () => {
@@ -186,7 +174,7 @@ function openPreview(saved: LastRecording) {
     if (movieURL) URL.revokeObjectURL(movieURL)
     if (gifURL) URL.revokeObjectURL(gifURL)
     clip.cancelGif()
-    movie.onclick = gif.onclick = download.onclick = share.onclick = copy.onclick = null
+    movie.onclick = gif.onclick = download.onclick = share.onclick = null
     releasePreview = undefined
   }
 }

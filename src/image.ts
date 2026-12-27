@@ -22,18 +22,36 @@ export function surface(size: number, read = false) {
   return context
 }
 
+const unsupported = 'PNG・JPEG・WebP・AVIF・HEIF/HEICを選んでね。'
+const animatedError = 'アニメーションは使えません。静止画を選んでね。'
+const invalidError = '画像を読み込めませんでした。ファイルを確認してね。'
+
+function checkSize(width: number, height: number) {
+  if (width * height > maxPixels || Math.max(width, height) > maxEdge) {
+    throw new Error('画像が大きすぎます。長辺を4096px以下に縮めて試してね。')
+  }
+}
+
 // Read container metadata before allocating a decoded bitmap. Animation chunks
 // are rejected even if the browser would silently decode only the first frame.
-function validate(buffer: ArrayBuffer) {
+function validate(buffer: ArrayBuffer): string {
   const data = new DataView(buffer)
-  if (data.byteLength < 30) throw new Error('画像が壊れているようです。別の画像で試してね。')
+  if (data.byteLength < 12) throw new Error('画像が壊れているようです。別の画像で試してね。')
   const tag = (i: number) => String.fromCharCode(...new Uint8Array(buffer, i, 4))
   const png = data.getUint32(0) === 0x89504e47 && data.getUint32(4) === 0x0d0a1a0a
-  if (!png && !(tag(0) === 'RIFF' && tag(8) === 'WEBP')) {
-    throw new Error('透過PNGかWebPを選んでね。JPEGなどには対応していません。')
-  }
+  const webp = tag(0) === 'RIFF' && tag(8) === 'WEBP'
+  if (png || webp) return validatePngOrWebp(data, png)
+  if (data.getUint16(0) === 0xffd8) return validateJpeg(data)
+  if (tag(4) === 'ftyp') return validateIsoBmff(data, buffer)
+  if (data.byteLength < 30) throw new Error('画像が壊れているようです。別の画像で試してね。')
+  throw new Error(unsupported)
+}
+
+function validatePngOrWebp(data: DataView, png: boolean) {
+  if (data.byteLength < 30) throw new Error('画像が壊れているようです。別の画像で試してね。')
+  const tag = (i: number) => String.fromCharCode(...new Uint8Array(data.buffer, data.byteOffset + i, 4))
   let width = 0, height = 0
-  const invalid = new Error('画像を読み込めませんでした。ファイルを確認してね。')
+  const invalid = new Error(invalidError)
   for (let pos = png ? 8 : 12; pos + 8 <= data.byteLength;) {
     const kind = tag(pos + (png ? 4 : 0))
     const length = data.getUint32(pos + (png ? 0 : 4), !png)
@@ -41,7 +59,7 @@ function validate(buffer: ArrayBuffer) {
     if (start + length > data.byteLength) throw invalid
     if (kind === 'acTL' || kind === 'ANIM' || kind === 'ANMF' ||
         (kind === 'VP8X' && (data.getUint8(start) & 2))) {
-      throw new Error('アニメーションは使えません。静止画を選んでね。')
+      throw new Error(animatedError)
     }
     if (kind === 'IHDR' && png && length === 13) {
       width = data.getUint32(start)
@@ -58,13 +76,86 @@ function validate(buffer: ArrayBuffer) {
       width = data.getUint16(start + 6, true) & 0x3fff
       height = data.getUint16(start + 8, true) & 0x3fff
     }
-    if (width * height > maxPixels || Math.max(width, height) > maxEdge) {
-      throw new Error('画像が大きすぎます。長辺を4096px以下に縮めて試してね。')
-    }
+    checkSize(width, height)
     pos = start + length + (png ? 4 : length % 2)
   }
   if (!width || !height) throw invalid
   return png ? 'image/png' : 'image/webp'
+}
+
+function validateJpeg(data: DataView) {
+  const invalid = new Error(invalidError)
+  for (let pos = 2; pos < data.byteLength;) {
+    if (data.getUint8(pos++) !== 0xff) throw invalid
+    while (pos < data.byteLength && data.getUint8(pos) === 0xff) pos++
+    if (pos >= data.byteLength) break
+    const marker = data.getUint8(pos++)
+    if (marker === 0xd9 || marker === 0xda) break
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue
+    if (pos + 2 > data.byteLength) throw invalid
+    const length = data.getUint16(pos)
+    if (length < 2 || pos + length > data.byteLength) throw invalid
+    const isSof = (marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf)
+    if (isSof && length >= 7) {
+      const height = data.getUint16(pos + 3)
+      const width = data.getUint16(pos + 5)
+      if (!width || !height) throw invalid
+      checkSize(width, height)
+      return 'image/jpeg'
+    }
+    pos += length
+  }
+  throw invalid
+}
+
+function validateIsoBmff(data: DataView, buffer: ArrayBuffer) {
+  const invalid = new Error(invalidError)
+  const tag = (i: number) => String.fromCharCode(...new Uint8Array(buffer, i, 4))
+  const ftypSize = data.getUint32(0)
+  if (ftypSize < 16 || ftypSize > data.byteLength) throw invalid
+  const brands = new Set<string>([tag(8)])
+  for (let pos = 16; pos + 4 <= ftypSize; pos += 4) brands.add(tag(pos))
+  if (brands.has('avis') || brands.has('msf1')) throw new Error(animatedError)
+  const isAvif = brands.has('avif')
+  const isHeic = brands.has('heic') || brands.has('heix')
+  const isHeif = isHeic || brands.has('heim') || brands.has('heis') ||
+    brands.has('hevc') || brands.has('hevx') || brands.has('mif1')
+  if (!isAvif && !isHeif) throw new Error(unsupported)
+
+  let found = false
+  const scan = (start: number, end: number) => {
+    for (let pos = start; pos + 8 <= end;) {
+      let size = data.getUint32(pos)
+      const kind = tag(pos + 4)
+      let header = 8
+      if (size === 1) {
+        if (pos + 16 > end || data.getUint32(pos + 8) !== 0) throw invalid
+        size = data.getUint32(pos + 12)
+        header = 16
+      } else if (size === 0) {
+        size = end - pos
+      }
+      if (size < header || pos + size > end) throw invalid
+      const body = pos + header
+      const boxEnd = pos + size
+      if (kind === 'meta' && body + 4 <= boxEnd) scan(body + 4, boxEnd)
+      else if (kind === 'iprp' || kind === 'ipco') scan(body, boxEnd)
+      else if (kind === 'ispe' && body + 12 <= boxEnd) {
+        const width = data.getUint32(body + 4)
+        const height = data.getUint32(body + 8)
+        if (width && height) {
+          checkSize(width, height)
+          found = true
+        }
+      }
+      pos = boxEnd
+    }
+  }
+  scan(0, data.byteLength)
+  if (!found) throw invalid
+  if (isAvif) return 'image/avif'
+  return isHeic ? 'image/heic' : 'image/heif'
 }
 
 const fit = (width: number, height: number) => Math.min(.68 / width, .55 / height)
@@ -103,7 +194,7 @@ function artworkBounds(img: HTMLImageElement) {
     }
   }
   if (!right) throw new Error('画像全体が透明です。絵が入った画像を選んでね。')
-  if (!transparent) throw new Error('透明な部分がありません。背景を透過した画像を選んでね。')
+  if (!transparent) return full
   return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
@@ -111,9 +202,10 @@ let sampleAttempt = 0
 export async function loadPicture(file?: File): Promise<Picture> {
   // WebKit can reuse a failed image request even after connectivity returns.
   let url = '/nekomochi.svg' + (sampleAttempt ? '?retry=' + sampleAttempt : '')
+  let type = ''
   if (file) {
     if (file.size > maxBytes) throw new Error('ファイルが大きすぎます。10 MB以下の画像を選んでね。')
-    const type = validate(await file.arrayBuffer())
+    type = validate(await file.arrayBuffer())
     url = URL.createObjectURL(file.slice(0, file.size, type))
   }
   const img = new Image()
@@ -140,6 +232,9 @@ export async function loadPicture(file?: File): Promise<Picture> {
     return { pixels: ctx.canvas, alpha, light: lightMap(alpha), width, height, sample: !file }
   } catch (error) {
     if (!file) sampleAttempt++
+    if ((type === 'image/heic' || type === 'image/heif') && error instanceof DOMException) {
+      throw new Error('このブラウザではHEIF/HEICを開けません。Safariで開くか、PNG・JPEG・WebP・AVIFで試してね。')
+    }
     throw error
   } finally {
     if (file) URL.revokeObjectURL(url)

@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#fff9ed">
   <title>punimochi｜好きな画像を、もちもちに。</title>
   <link rel="canonical" href="https://punimochi.momijyu.dev/">
-  <meta name="description" content="押して、引っぱって、離すとぷるん。お気に入りの透過PNGやWebPをもちもちにして遊ぼう！動画やGIFも作れるよ。">
+  <meta name="description" content="押して、引っぱって、離すとぷるん。お気に入りの画像をもちもちにして遊ぼう！動画やGIFも作れるよ。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://punimochi.momijyu.dev/">
   <meta property="og:site_name" content="punimochi">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:title" content="punimochi｜好きな画像を、もちもちに。">
-  <meta property="og:description" content="押して、引っぱって、離すとぷるん。お気に入りの透過PNGやWebPをもちもちにして遊ぼう！動画やGIFも作れるよ。">
+  <meta property="og:description" content="押して、引っぱって、離すとぷるん。お気に入りの画像をもちもちにして遊ぼう！動画やGIFも作れるよ。">
   <meta property="og:image" content="https://punimochi.momijyu.dev/ogp.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="ピンクのギンガムチェックと星やハートに囲まれたねこもち。punimochi「好きな画像を、もちもちに。」">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="punimochi｜好きな画像を、もちもちに。">
-  <meta name="twitter:description" content="押して、引っぱって、離すとぷるん。お気に入りの透過PNGやWebPをもちもちにして遊ぼう！動画やGIFも作れるよ。">
+  <meta name="twitter:description" content="押して、引っぱって、離すとぷるん。お気に入りの画像をもちもちにして遊ぼう！動画やGIFも作れるよ。">
   <meta name="twitter:image" content="https://punimochi.momijyu.dev/ogp.png">
   <meta name="twitter:image:alt" content="ピンクのギンガムチェックと星やハートに囲まれたねこもち。punimochi「好きな画像を、もちもちに。」">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -114,7 +114,7 @@
     <ol>
       <li><b>押して、引っぱって、離そう</b><p>2本の指でほっぺをつかんで、左右に伸ばしてみてね。片方の指を離しても、もう片方で遊べるよ。</p></li>
       <li><b>揺れ・ツヤ・音・背景を調整</b><p>「？」の隣の設定で「効果音」をオンにすると、押したり離したりするたびに音が鳴るよ。ぷるぷる度や光の反射、背景色も変えられるよ。「星と雲」をオフにすると無地になるよ。</p></li>
-      <li><b>自分の画像であそぼう</b><p>「画像を変更」から背景が透明なPNGまたはWebPを選べるよ。</p></li>
+      <li><b>自分の画像であそぼう</b><p>「画像を変更」から好きな静止画を選べるよ。背景が透明でも透明じゃなくてもOK！</p></li>
       <li><b>お気に入りの動きを録画</b><p>「録画する」ですぐにスタート。最長5秒の動きを正方形で保存できるよ。効果音をオンにすると動画にも音が入るよ。GIFはいつも無音だよ。閉じたら「前の録画」からもう一度見てね。</p></li>
     </ol>
     <button class="close primary wide">あそんでみる</button>
@@ -122,9 +122,9 @@
   <dialog id="images" aria-labelledby="imagesTitle">
     <button class="close" aria-label="閉じる"><svg><use href="#cross"/></svg></button>
     <h2 id="imagesTitle">画像を変更</h2>
-    <p>背景が透明なPNG・WebPを1枚選んでね。<br>静止画のみ、10 MBまで。</p>
-    <p class="fine">スマホでは「写真」や「ファイル」から探してね。<br>ダウンロードした画像は「ファイル」をチェック！</p>
-    <input type="file" id="file" accept="image/png,image/webp" hidden>
+    <p>PNG・JPEG・WebP・AVIF・HEIF/HEICを1枚選んでね。<br>静止画のみ、10 MBまで。背景なしでもOK！</p>
+    <p class="fine">HEIF/HEICはSafariなど対応ブラウザで開けます。<br>スマホでは「写真」や「ファイル」から探してね。</p>
+    <input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/avif,image/heic,image/heif,.avif,.heic,.heif" hidden>
     <button id="choose" class="primary wide"><svg><use href="#pic"/></svg>端末から選ぶ</button>
     <button id="sample" class="wide"><img src="/icon.svg" alt="">ねこもちに戻す</button>
     <p id="uploadStatus" role="status" class="message"></p>
